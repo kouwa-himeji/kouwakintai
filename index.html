@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KOUWA Chấm công / 勤怠</title>
+<style>
+  :root{--navy:#12355b;--gold:#f2b705;--bg:#f4f6f8;--card:#fff;--text:#17202a;--muted:#667085;--green:#12805c;--red:#c0392b;--border:#d9dee6}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:17px}
+  header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  header h1{font-size:20px;margin:0} header .sub{font-size:13px;opacity:.85}
+  main{max-width:980px;margin:0 auto;padding:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0}
+  label{display:block;font-weight:650;margin:12px 0 5px} input,select,textarea{width:100%;padding:13px;border:1px solid #b8c0cc;border-radius:10px;font-size:17px;background:#fff}
+  button{border:0;border-radius:11px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff;min-height:50px}
+  button.secondary{background:#e8edf3;color:var(--navy)} button.gold{background:var(--gold);color:#231a00} button.danger{background:var(--red)} button:disabled{opacity:.55}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .shrink{flex:0 0 auto}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.tabs button{background:#e8edf3;color:var(--navy);white-space:nowrap}.tabs button.active{background:var(--navy);color:#fff}
+  .big-punch{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+  .big-punch button{min-height:118px;font-size:25px;border-radius:18px;line-height:1.25}
+  #btnIn{background:var(--green)} #btnOut{background:#9a3412}
+  .muted{color:var(--muted);font-size:14px}.msg{white-space:pre-wrap;border-radius:10px;padding:12px;margin:12px 0;display:none}
+  .msg.ok{display:block;background:#e8f7f0;color:#075e43}.msg.err{display:block;background:#fdeceb;color:#8b1e14}.msg.info{display:block;background:#eaf2ff;color:#173f6d}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--border);padding:9px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}
+  .table-wrap{overflow-x:auto}.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2f7;font-size:13px;font-weight:700}
+  .hidden{display:none!important} #qrReader{max-width:430px;margin:12px auto} .warn{background:#fff7d6;border:1px solid #ead27a;border-radius:10px;padding:11px}
+  @media(max-width:560px){.big-punch{grid-template-columns:1fr}.big-punch button{min-height:96px}body{font-size:16px}}
+</style>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+<header>
+  <div><h1>KOUWA</h1><div class="sub" data-i18n="appSub">Chấm công / Quản lý nhân sự</div></div>
+  <div class="row shrink">
+    <button id="btnLangVi" class="secondary shrink" type="button">Tiếng Việt</button>
+    <button id="btnLangJa" class="secondary shrink" type="button">日本語</button>
+  </div>
+</header>
+<main>
+  <div id="globalMsg" class="msg" role="status"></div>
+
+  <!-- LOGIN -->
+  <section id="loginView" class="card">
+    <h2 data-i18n="loginTitle">Đăng nhập</h2>
+    <p class="muted" data-i18n="loginHint">Nhập tên đăng nhập và mật khẩu do admin cấp. Không cần nhập email.</p>
+    <label for="loginUsername" data-i18n="username">Tên đăng nhập</label>
+    <input id="loginUsername" autocomplete="username" autocapitalize="none" placeholder="vd: quang">
+    <label for="loginPassword" data-i18n="password">Mật khẩu</label>
+    <input id="loginPassword" type="password" autocomplete="current-password">
+    <p><button id="btnLogin" type="button" style="width:100%" data-i18n="loginBtn">Đăng nhập</button></p>
+    <p><button id="btnLocalUnlock" class="secondary hidden" type="button" style="width:100%" data-i18n="localUnlockBtn">Mở khóa bằng Face ID / vân tay trên máy này</button></p>
+    <p class="muted" data-i18n="faceNote">Face ID/vân tay ở bản này chỉ là khóa mở nhanh trên chính điện thoại này. Bảo mật thật vẫn là mật khẩu + phân quyền Firebase.</p>
+  </section>
+
+  <!-- APP -->
+  <section id="appView" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div><strong id="meName">-</strong> <span id="meRole" class="badge">-</span><div id="meMeta" class="muted"></div></div>
+        <button id="btnLogout" class="secondary shrink" type="button" data-i18n="logout">Đăng xuất</button>
+      </div>
+      <div id="officeStatus" class="muted" style="margin-top:10px"></div>
+    </div>
+
+    <nav class="tabs" aria-label="tabs">
+      <button id="tabBtnPunch" class="active" type="button" data-i18n="tabPunch">Chấm công</button>
+      <button id="tabBtnMine" type="button" data-i18n="tabMine">Ngày công của tôi</button>
+      <button id="tabBtnAdmin" class="hidden" type="button" data-i18n="tabAdmin">Admin</button>
+      <button id="tabBtnAccount" type="button" data-i18n="tabAccount">Tài khoản</button>
+    </nav>
+
+    <!-- PUNCH -->
+    <section id="tabPunch" class="card">
+      <h2 data-i18n="punchTitle">Chấm công hôm nay</h2>
+      <p class="muted" data-i18n="punchHint">Quét QR ở cửa văn phòng, hệ thống kiểm tra GPS rồi mới ghi giờ. Ngoài bán kính cho phép sẽ bị chặn.</p>
+      <div id="todayMine" class="table-wrap"></div>
+      <div class="big-punch">
+        <button id="btnIn" type="button"><span data-i18n="clockIn">VÀO CA</span><br><small data-i18n="scanQr">Quét QR + GPS</small></button>
+        <button id="btnOut" type="button"><span data-i18n="clockOut">RA CA</span><br><small data-i18n="scanQr">Quét QR + GPS</small></button>
+      </div>
+      <div id="qrReader" class="hidden"></div>
+      <div class="row">
+        <button id="btnStopQr" class="secondary hidden" type="button" data-i18n="stopQr">Tắt camera</button>
+        <button id="btnGpsOnly" class="secondary" type="button" data-i18n="gpsOnly">Kiểm tra GPS</button>
+      </div>
+      <p id="gpsStatus" class="muted"></p>
+      <div class="warn">
+        <strong data-i18n="simTitle">Chỉ để test:</strong>
+        <span data-i18n="simHint">Khi camera/GPS bị từ chối, nút dưới đây ghi chấm công mô phỏng. Admin sẽ thấy chữ “simulated” trong dữ liệu/Excel.</span>
+        <div class="row" style="margin-top:10px">
+          <button id="btnSimIn" class="secondary" type="button" data-i18n="simIn">Test VÀO (mô phỏng)</button>
+          <button id="btnSimOut" class="secondary" type="button" data-i18n="simOut">Test RA (mô phỏng)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY MONTH -->
+    <section id="tabMine" class="card hidden">
+      <h2 data-i18n="myMonthTitle">Ngày công của tôi</h2>
+      <label for="myMonth" data-i18n="month">Tháng</label>
+      <div class="row"><input id="myMonth" type="month"><button id="btnLoadMine" class="shrink" type="button" data-i18n="view">Xem</button></div>
+      <div id="mySummary" style="margin-top:12px"></div>
+      <div id="myDetail" class="table-wrap"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tabAdmin" class="hidden">
+      <div class="card">
+        <h2 data-i18n="adminTodayTitle">Admin — hôm nay</h2>
+        <button id="btnRefreshAdmin" class="secondary" type="button" data-i18n="refresh">Tải lại</button>
+        <div id="adminToday" class="table-wrap" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="adminMonthTitle">Admin — bảng tháng + Excel</h2>
+        <label for="adminMonth" data-i18n="month">Tháng</label>
+        <div class="row">
+          <input id="adminMonth" type="month">
+          <button id="btnLoadAdminMonth" class="shrink" type="button" data-i18n="view">Xem</button>
+          <button id="btnExportExcel" class="gold shrink" type="button" data-i18n="exportExcel">Xuất Excel .xlsx</button>
+        </div>
+        <p class="muted" data-i18n="excelHint">File có 2 sheet: Chi tiết và Tổng hợp. Tổng giờ đã trừ 60 phút nghỉ trưa, tăng ca tính phần vượt 8 giờ/ngày.</p>
+        <div id="adminSummary" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="employeesTitle">Nhân viên</h2>
+        <div id="employeeList" class="table-wrap"></div>
+        <h3 data-i18n="createEmployeeTitle">Admin tạo tài khoản nhân viên</h3>
+        <p class="muted" data-i18n="createEmployeeHint">Admin tạo xong vẫn giữ đăng nhập admin của mình. Nhân viên đăng nhập lần đầu nên tự đổi mật khẩu.</p>
+        <label for="newUsername" data-i18n="username">Tên đăng nhập</label><input id="newUsername" autocapitalize="none" placeholder="vd: minh">
+        <label for="newPassword" data-i18n="tempPassword">Mật khẩu tạm (ít nhất 6 ký tự)</label><input id="newPassword" type="text" autocomplete="off">
+        <label for="newName" data-i18n="fullName">Họ tên</label><input id="newName">
+        <label for="newFurigana">Furigana / フリガナ</label><input id="newFurigana">
+        <label for="newPhone" data-i18n="phone">Số điện thoại</label><input id="newPhone" inputmode="tel">
+        <label for="newRole" data-i18n="role">Quyền</label>
+        <select id="newRole"><option value="employee">employee</option><option value="admin">admin</option></select>
+        <label for="newVisaType" data-i18n="visaType">Loại visa</label><input id="newVisaType">
+        <label for="newVisaExpiry" data-i18n="visaExpiry">Hạn visa</label><input id="newVisaExpiry" type="date">
+        <label for="newStartDate" data-i18n="startDate">Ngày vào làm</label><input id="newStartDate" type="date">
+        <label for="newJob" data-i18n="job">Công việc</label><input id="newJob">
+        <label for="newSalaryForm" data-i18n="salaryForm">Hình thức lương</label><input id="newSalaryForm" placeholder="vd: lương ngày / lương tháng">
+        <p><button id="btnCreateEmployee" type="button" style="width:100%" data-i18n="createEmployeeBtn">Tạo tài khoản</button></p>
+        <div class="warn" data-i18n="resetNote">Giới hạn reset mật khẩu: admin không đổi trực tiếp mật khẩu của người khác được từ web tĩnh này. Nhân viên tự đổi trong tab Tài khoản, hoặc admin vào Firebase Console → Authentication để xử lý. Email nội bộ dạng ten@kouwa.local không nhận thư reset thật.</div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="editEmployeeTitle">Sửa hồ sơ nhân viên</h2>
+        <label for="editEmployeeSelect" data-i18n="chooseEmployee">Chọn nhân viên</label><select id="editEmployeeSelect"></select>
+        <label for="editName" data-i18n="fullName">Họ tên</label><input id="editName">
+        <label for="editFurigana">Furigana / フリガナ</label><input id="editFurigana">
+        <label for="editPhone" data-i18n="phone">Số điện thoại</label><input id="editPhone">
+        <label for="editRole" data-i18n="role">Quyền</label>
+        <select id="editRole"><option value="employee">employee</option><option value="admin">admin</option></select>
+        <label for="editVisaType" data-i18n="visaType">Loại visa</label><input id="editVisaType">
+        <label for="editVisaExpiry" data-i18n="visaExpiry">Hạn visa</label><input id="editVisaExpiry" type="date">
+        <label for="editStartDate" data-i18n="startDate">Ngày vào làm</label><input id="editStartDate" type="date">
+        <label for="editJob" data-i18n="job">Công việc</label><input id="editJob">
+        <label for="editSalaryForm" data-i18n="salaryForm">Hình thức lương</label><input id="editSalaryForm">
+        <p><button id="btnSaveEmployee" type="button" style="width:100%" data-i18n="saveProfile">Lưu hồ sơ</button></p>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="officeTitle">Vị trí văn phòng</h2>
+        <p class="muted" data-i18n="officeHint">Đứng tại văn phòng rồi bấm lấy vị trí hiện tại. Mặc định bán kính 200m.</p>
+        <label for="officeLat">Latitude</label><input id="officeLat" inputmode="decimal">
+        <label for="officeLng">Longitude</label><input id="officeLng" inputmode="decimal">
+        <label for="officeRadius" data-i18n="radius">Bán kính cho phép (mét)</label><input id="officeRadius" type="number" min="20" step="10" value="200">
+        <div class="row" style="margin-top:12px">
+          <button id="btnOfficeHere" class="secondary" type="button" data-i18n="officeHere">Lấy vị trí hiện tại làm văn phòng</button>
+          <button id="btnSaveOffice" type="button" data-i18n="saveOffice">Lưu vị trí văn phòng</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section id="tabAccount" class="card hidden">
+      <h2 data-i18n="accountTitle">Tài khoản của tôi</h2>
+      <div id="myProfile" class="table-wrap"></div>
+      <h3 data-i18n="changePasswordTitle">Đổi mật khẩu của tôi</h3>
+      <label for="currentPassword" data-i18n="currentPassword">Mật khẩu hiện tại</label><input id="currentPassword" type="password" autocomplete="current-password">
+      <label for="nextPassword" data-i18n="nextPassword">Mật khẩu mới (ít nhất 6 ký tự)</label><input id="nextPassword" type="password" autocomplete="new-password">
+      <p><button id="btnChangePassword" type="button" data-i18n="changePasswordBtn">Đổi mật khẩu</button></p>
+      <h3 data-i18n="faceTitle">Face ID / vân tay trên máy này</h3>
+      <p class="muted" data-i18n="faceDetail">Chỉ khóa/mở nhanh giao diện trên chính điện thoại này bằng khóa sinh trắc của máy. Đây không phải xác thực Passkey ở máy chủ; Firebase vẫn kiểm tra tài khoản và phân quyền.</p>
+      <div class="row">
+        <button id="btnRegisterLocalUnlock" class="secondary" type="button" data-i18n="faceRegister">Bật khóa Face ID/vân tay trên máy này</button>
+        <button id="btnDisableLocalUnlock" class="secondary" type="button" data-i18n="faceDisable">Tắt khóa trên máy này</button>
+      </div>
+    </section>
+  </section>
+</main>
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* ============================================================
+   TODO: Dán Firebase config thật vào đây.
+   Lấy ở Firebase Console > Project settings > Your apps > Web app.
+   Config web này không phải mật khẩu; bảo mật nằm ở firestore.rules.
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCP-5VaGAFiAmlB-YFYq2vMKwyCkB1M-EQ",
+  authDomain: "kouwa-kintai.firebaseapp.com",
+  projectId: "kouwa-kintai",
+  storageBucket: "kouwa-kintai.firebasestorage.app",
+  messagingSenderId: "1038577201168",
+  appId: "1:1038577201168:web:ff0ecef2ffee0e772b9a95"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(()=>{});
+
+const $ = id => document.getElementById(id);
+const LUNCH_MINUTES = 60;
+const STANDARD_MINUTES = 480;
+let lang = localStorage.getItem("kouwaLang") || "vi";
+let me = null;              // {uid, username, role, name, ...}
+let employees = [];         // admin only
+let office = null;          // {lat,lng,radiusM}
+let adminMonthData = { punches: [], summary: [] };
+let qrScanner = null;
+let pendingPunchType = null;
+
+const I18N = {
+  vi: {
+    appSub:"Chấm công / Quản lý nhân sự", loginTitle:"Đăng nhập", loginHint:"Nhập tên đăng nhập và mật khẩu do admin cấp. Không cần nhập email.",
+    username:"Tên đăng nhập", password:"Mật khẩu", loginBtn:"Đăng nhập", localUnlockBtn:"Mở khóa bằng Face ID / vân tay trên máy này",
+    faceNote:"Face ID/vân tay ở bản này chỉ là khóa mở nhanh trên chính điện thoại này. Bảo mật thật vẫn là mật khẩu + phân quyền Firebase.",
+    logout:"Đăng xuất", tabPunch:"Chấm công", tabMine:"Ngày công của tôi", tabAdmin:"Admin", tabAccount:"Tài khoản",
+    punchTitle:"Chấm công hôm nay", punchHint:"Quét QR ở cửa văn phòng, hệ thống kiểm tra GPS rồi mới ghi giờ. Ngoài bán kính cho phép sẽ bị chặn.",
+    clockIn:"VÀO CA", clockOut:"RA CA", scanQr:"Quét QR + GPS", stopQr:"Tắt camera", gpsOnly:"Kiểm tra GPS",
+    simTitle:"Chỉ để test:", simHint:"Khi camera/GPS bị từ chối, nút dưới đây ghi chấm công mô phỏng. Admin sẽ thấy chữ “simulated” trong dữ liệu/Excel.",
+    simIn:"Test VÀO (mô phỏng)", simOut:"Test RA (mô phỏng)", myMonthTitle:"Ngày công của tôi", month:"Tháng", view:"Xem",
+    adminTodayTitle:"Admin — hôm nay", refresh:"Tải lại", adminMonthTitle:"Admin — bảng tháng + Excel", exportExcel:"Xuất Excel .xlsx",
+    excelHint:"File có 2 sheet: Chi tiết và Tổng hợp. Tổng giờ đã trừ 60 phút nghỉ trưa, tăng ca tính phần vượt 8 giờ/ngày.",
+    employeesTitle:"Nhân viên", createEmployeeTitle:"Admin tạo tài khoản nhân viên",
+    createEmployeeHint:"Admin tạo xong vẫn giữ đăng nhập admin của mình. Nhân viên đăng nhập lần đầu nên tự đổi mật khẩu.",
+    tempPassword:"Mật khẩu tạm (ít nhất 6 ký tự)", fullName:"Họ tên", phone:"Số điện thoại", role:"Quyền",
+    visaType:"Loại visa", visaExpiry:"Hạn visa", startDate:"Ngày vào làm", job:"Công việc", salaryForm:"Hình thức lương",
+    createEmployeeBtn:"Tạo tài khoản",
+    resetNote:"Giới hạn reset mật khẩu: admin không đổi trực tiếp mật khẩu của người khác được từ web tĩnh này. Nhân viên tự đổi trong tab Tài khoản, hoặc admin vào Firebase Console → Authentication để xử lý. Email nội bộ dạng ten@kouwa.local không nhận thư reset thật.",
+    editEmployeeTitle:"Sửa hồ sơ nhân viên", chooseEmployee:"Chọn nhân viên", saveProfile:"Lưu hồ sơ",
+    officeTitle:"Vị trí văn phòng", officeHint:"Đứng tại văn phòng rồi bấm lấy vị trí hiện tại. Mặc định bán kính 200m.",
+    radius:"Bán kính cho phép (mét)", officeHere:"Lấy vị trí hiện tại làm văn phòng", saveOffice:"Lưu vị trí văn phòng",
+    accountTitle:"Tài khoản của tôi", changePasswordTitle:"Đổi mật khẩu của tôi", currentPassword:"Mật khẩu hiện tại",
+    nextPassword:"Mật khẩu mới (ít nhất 6 ký tự)", changePasswordBtn:"Đổi mật khẩu",
+    faceTitle:"Face ID / vân tay trên máy này",
+    faceDetail:"Chỉ khóa/mở nhanh giao diện trên chính điện thoại này bằng khóa sinh trắc của máy. Đây không phải xác thực Passkey ở máy chủ; Firebase vẫn kiểm tra tài khoản và phân quyền.",
+    faceRegister:"Bật khóa Face ID/vân tay trên máy này", faceDisable:"Tắt khóa trên máy này",
+    needConfig:"Chưa dán Firebase config thật vào index.html. Xem README bước tạo Firebase.",
+    loginOk:"Đăng nhập thành công.", loginFail:"Đăng nhập thất bại. Kiểm tra tên đăng nhập/mật khẩu.",
+    noProfile:"Tài khoản này chưa có hồ sơ employees trong Firestore. Admin cần tạo hồ sơ đúng UID, xem README.",
+    officeNotSet:"Chưa cài vị trí văn phòng. Admin vào tab Admin để cài trước khi chấm thật.",
+    officeInfo:(r)=>`Văn phòng: bán kính cho phép ${r}m.`, gpsChecking:"Đang lấy GPS…",
+    gpsOk:(d,r)=>`GPS: cách văn phòng khoảng ${Math.round(d)}m / cho phép ${r}m.`,
+    gpsOutside:(d,r)=>`Ngoài vùng chấm công: cách văn phòng khoảng ${Math.round(d)}m, chỉ cho phép ${r}m. Không ghi giờ.`,
+    gpsDenied:"Không lấy được GPS. Hãy bật vị trí cho trình duyệt, hoặc dùng nút mô phỏng chỉ để test.",
+    qrHint:"Đưa camera vào mã QR ở cửa văn phòng…", qrWrong:"Mã QR này không phải QR KOUWA. Không ghi giờ.",
+    punchOk:(type,time)=>`Đã ghi ${type==="in"?"VÀO CA":"RA CA"} lúc ${time}.`,
+    alreadyIn:"Bạn đã VÀO CA rồi, chưa RA CA. Không ghi trùng.", notIn:"Bạn chưa VÀO CA nên chưa RA CA được.",
+    noData:"Chưa có dữ liệu.", days:"Ngày công", totalHours:"Tổng giờ", overtime:"Tăng ca (giờ)", date:"Ngày", name:"Tên", type:"Loại", time:"Giờ", method:"Cách ghi", distance:"Cách VP (m)",
+    createdEmployee:(u)=>`Đã tạo tài khoản ${u}. Hãy báo mật khẩu tạm cho nhân viên và nhắc họ tự đổi mật khẩu.`,
+    saved:"Đã lưu.", passwordChanged:"Đã đổi mật khẩu.", localUnlockOn:"Đã bật khóa sinh trắc trên máy này.",
+    localUnlockOff:"Đã tắt khóa sinh trắc trên máy này.", localUnlockFail:"Không mở khóa sinh trắc được. Hãy đăng nhập bằng mật khẩu.",
+    excelDone:"Đã xuất Excel.", needAdminMonthFirst:"Hãy bấm Xem bảng tháng trước khi xuất Excel."
+  },
+  ja: {
+    appSub:"勤怠 / 人事管理", loginTitle:"ログイン", loginHint:"管理者から受け取ったユーザー名とパスワードを入力してください。メールアドレスは不要です。",
+    username:"ユーザー名", password:"パスワード", loginBtn:"ログイン", localUnlockBtn:"この端末のFace ID / 指紋で開く",
+    faceNote:"Face ID/指紋はこの端末だけの簡易ロックです。本当のセキュリティはパスワードとFirebaseの権限管理です。",
+    logout:"ログアウト", tabPunch:"打刻", tabMine:"私の勤怠", tabAdmin:"管理者", tabAccount:"アカウント",
+    punchTitle:"本日の打刻", punchHint:"事務所ドアのQRを読み取り、GPSを確認してから記録します。許可範囲外では記録されません。",
+    clockIn:"出勤", clockOut:"退勤", scanQr:"QR + GPS", stopQr:"カメラを止める", gpsOnly:"GPS確認",
+    simTitle:"テスト専用:", simHint:"カメラ/GPSが使えない場合の模擬打刻です。管理者画面とExcelには simulated と表示されます。",
+    simIn:"出勤テスト（模擬）", simOut:"退勤テスト（模擬）", myMonthTitle:"私の勤怠", month:"月", view:"表示",
+    adminTodayTitle:"管理者 — 本日", refresh:"再読み込み", adminMonthTitle:"管理者 — 月次表 + Excel", exportExcel:"Excel .xlsx を出力",
+    excelHint:"シートは「Chi tiết」と「Tổng hợp」の2つです。昼休み60分を引いた時間で、残業は1日8時間を超えた分です。",
+    employeesTitle:"社員", createEmployeeTitle:"管理者が社員アカウントを作成",
+    createEmployeeHint:"作成後も管理者ログインは維持されます。社員は初回ログイン後にパスワードを変更してください。",
+    tempPassword:"仮パスワード（6文字以上）", fullName:"氏名", phone:"電話番号", role:"権限",
+    visaType:"在留資格", visaExpiry:"在留期限", startDate:"入社日", job:"業務", salaryForm:"給与形態",
+    createEmployeeBtn:"アカウント作成",
+    resetNote:"パスワード再設定の制限: この静的Webから管理者が他人のパスワードを直接変更することはできません。本人がアカウント画面で変更するか、Firebase Console → Authenticationで対応してください。ten@kouwa.local は実在メールではないため再設定メールは届きません。",
+    editEmployeeTitle:"社員情報を編集", chooseEmployee:"社員を選択", saveProfile:"保存",
+    officeTitle:"事務所の位置", officeHint:"事務所に立って現在地を取得してください。初期半径は200mです。",
+    radius:"許可半径（メートル）", officeHere:"現在地を事務所にする", saveOffice:"事務所位置を保存",
+    accountTitle:"私のアカウント", changePasswordTitle:"パスワード変更", currentPassword:"現在のパスワード",
+    nextPassword:"新しいパスワード（6文字以上）", changePasswordBtn:"変更する",
+    faceTitle:"この端末のFace ID / 指紋",
+    faceDetail:"この端末の画面ロック専用です。サーバー側Passkey認証ではありません。Firebaseがアカウントと権限を確認します。",
+    faceRegister:"この端末で生体ロックを有効化", faceDisable:"この端末の生体ロックを無効化",
+    needConfig:"index.htmlにFirebase設定がまだ入っていません。READMEのFirebase作成手順を見てください。",
+    loginOk:"ログインしました。", loginFail:"ログインできません。ユーザー名とパスワードを確認してください。",
+    noProfile:"Firestoreにこのアカウントのemployees情報がありません。READMEの手順で正しいUIDに作成してください。",
+    officeNotSet:"事務所位置が未設定です。管理者が管理者タブで先に設定してください。",
+    officeInfo:(r)=>`事務所: 許可半径 ${r}m。`, gpsChecking:"GPS取得中…",
+    gpsOk:(d,r)=>`GPS: 事務所から約 ${Math.round(d)}m / 許可 ${r}m。`,
+    gpsOutside:(d,r)=>`打刻範囲外です: 事務所から約 ${Math.round(d)}m、許可は ${r}m。記録しません。`,
+    gpsDenied:"GPSを取得できません。ブラウザの位置情報を許可するか、テスト専用の模擬ボタンを使ってください。",
+    qrHint:"事務所ドアのQRにカメラを向けてください…", qrWrong:"KOUWAのQRではありません。記録しません。",
+    punchOk:(type,time)=>`${type==="in"?"出勤":"退勤"}を ${time} に記録しました。`,
+    alreadyIn:"すでに出勤記録があります。重複記録しません。", notIn:"出勤記録がないため退勤できません。",
+    noData:"データがありません。", days:"勤務日数", totalHours:"合計時間", overtime:"残業（時間）", date:"日付", name:"名前", type:"種別", time:"時刻", method:"記録方法", distance:"事務所から(m)",
+    createdEmployee:(u)=>`アカウント ${u} を作成しました。仮パスワードを本人に伝え、変更を依頼してください。`,
+    saved:"保存しました。", passwordChanged:"パスワードを変更しました。", localUnlockOn:"この端末の生体ロックを有効化しました。",
+    localUnlockOff:"この端末の生体ロックを無効化しました。", localUnlockFail:"生体ロックを開けません。パスワードでログインしてください。",
+    excelDone:"Excelを出力しました。", needAdminMonthFirst:"Excel出力の前に月次表を表示してください。"
+  }
+};
+const t = key => (I18N[lang] && I18N[lang][key]) || I18N.vi[key] || key;
+function applyLang(){
+  document.documentElement.lang = lang === "ja" ? "ja" : "vi";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ const v=t(el.dataset.i18n); if(typeof v==="string") el.textContent=v; });
+  localStorage.setItem("kouwaLang", lang);
+  renderOfficeStatus();
+}
+function showMsg(text, kind="info"){ const el=$("globalMsg"); el.textContent=text; el.className="msg "+kind; window.scrollTo({top:0,behavior:"smooth"}); }
+function usernameToEmail(username){ return String(username||"").trim().toLowerCase().replace(/[^a-z0-9._-]/g,"") + "@kouwa.local"; }
+function todayKeyTokyo(date=new Date()){
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+function monthKeyTokyo(date=new Date()){ return todayKeyTokyo(date).slice(0,7); }
+function timeTokyo(date){ return new Intl.DateTimeFormat(lang==="ja"?"ja-JP":"vi-VN",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(date); }
+function punchDate(p){ if(p.timestamp?.toDate) return p.timestamp.toDate(); if(p.clientIso) return new Date(p.clientIso); return new Date(); }
+function haversineM(lat1,lng1,lat2,lng2){
+  const R=6371000, rad=x=>x*Math.PI/180;
+  const dLat=rad(lat2-lat1), dLng=rad(lng2-lng1);
+  const a=Math.sin(dLat/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function getGps(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation) return reject(new Error("no-geolocation"));
+    navigator.geolocation.getCurrentPosition(
+      pos=>resolve({lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy}),
+      err=>reject(err), {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
+}
+function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function renderOfficeStatus(){
+  const el=$("officeStatus"); if(!el) return;
+  el.textContent = office ? t("officeInfo")(office.radiusM||200) : t("officeNotSet");
+}
+function punchTable(punches, showName=false){
+  if(!punches.length) return `<p class="muted">${escapeHtml(t("noData"))}</p>`;
+  const rows=punches.map(p=>{
+    const d=punchDate(p);
+    return `<tr>${showName?`<td>${escapeHtml(p.employeeName||"")}</td>`:""}<td>${escapeHtml(p.dateKey||todayKeyTokyo(d))}</td><td>${p.type==="in"?escapeHtml(t("clockIn")):escapeHtml(t("clockOut"))}</td><td>${escapeHtml(timeTokyo(d))}</td><td>${escapeHtml(p.method||"")}</td><td>${p.distanceM==null?"":Math.round(p.distanceM)}</td></tr>`;
+  }).join("");
+  return `<table><thead><tr>${showName?`<th>${escapeHtml(t("name"))}</th>`:""}<th>${escapeHtml(t("date"))}</th><th>${escapeHtml(t("type"))}</th><th>${escapeHtml(t("time"))}</th><th>${escapeHtml(t("method"))}</th><th>${escapeHtml(t("distance"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function calcSummary(punches){
+  // Group by employee + Tokyo date, pair in->out in time order.
+  const byKey=new Map();
+  const sorted=[...punches].sort((a,b)=>punchDate(a)-punchDate(b));
+  for(const p of sorted){
+    const key=`${p.uid}|${p.dateKey}`;
+    if(!byKey.has(key)) byKey.set(key,{uid:p.uid,name:p.employeeName||"",dateKey:p.dateKey,items:[]});
+    byKey.get(key).items.push(p);
+  }
+  const perEmployee=new Map();
+  for(const day of byKey.values()){
+    let gross=0, open=null, hasPair=false;
+    for(const p of day.items){
+      if(p.type==="in" && !open) open=p;
+      else if(p.type==="out" && open){ gross += Math.max(0,(punchDate(p)-punchDate(open))/60000); open=null; hasPair=true; }
+    }
+    if(!hasPair) continue;
+    const net=Math.max(0,gross-LUNCH_MINUTES);
+    const overtime=Math.max(0,net-STANDARD_MINUTES);
+    if(!perEmployee.has(day.uid)) perEmployee.set(day.uid,{uid:day.uid,name:day.name,days:0,totalMinutes:0,overtimeMinutes:0});
+    const s=perEmployee.get(day.uid); s.days+=1; s.totalMinutes+=net; s.overtimeMinutes+=overtime; if(day.name) s.name=day.name;
+  }
+  return [...perEmployee.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function summaryTable(summary){
+  if(!summary.length) return `<p class="muted">${escapeHtml(t("noData"))}</p>`;
+  const rows=summary.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${s.days}</td><td>${(s.totalMinutes/60).toFixed(2)}</td><td>${(s.overtimeMinutes/60).toFixed(2)}</td></tr>`).join("");
+  return `<table><thead><tr><th>${escapeHtml(t("name"))}</th><th>${escapeHtml(t("days"))}</th><th>${escapeHtml(t("totalHours"))}</th><th>${escapeHtml(t("overtime"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+async function loadOffice(){
+  try{
+    const snap=await getDoc(doc(db,"settings","office"));
+    office=snap.exists()?snap.data():null;
+    if(office){ $("officeLat").value=office.lat??""; $("officeLng").value=office.lng??""; $("officeRadius").value=office.radiusM??200; }
+  }catch(e){ office=null; }
+  renderOfficeStatus();
+}
+async function loadMyToday(){
+  if(!me) return [];
+  const q=query(collection(db,"punches"),where("uid","==",me.uid),where("dateKey","==",todayKeyTokyo()));
+  const snap=await getDocs(q);
+  const punches=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>punchDate(a)-punchDate(b));
+  $("todayMine").innerHTML=punchTable(punches,false);
+  return punches;
+}
+async function recordPunch(type, method, gps=null, qrText=""){
+  const today=await loadMyToday();
+  const last=today[today.length-1];
+  if(type==="in" && last?.type==="in"){ showMsg(t("alreadyIn"),"err"); return; }
+  if(type==="out" && (!last || last.type!=="in")){ showMsg(t("notIn"),"err"); return; }
+  let distanceM=null;
+  if(method!=="simulated"){
+    if(!office){ showMsg(t("officeNotSet"),"err"); return; }
+    if(!gps) gps=await getGps();
+    distanceM=haversineM(gps.lat,gps.lng,Number(office.lat),Number(office.lng));
+    const radius=Number(office.radiusM||200);
+    $("gpsStatus").textContent=t("gpsOk")(distanceM,radius);
+    if(distanceM>radius){ showMsg(t("gpsOutside")(distanceM,radius),"err"); return; }
+  }
+  const now=new Date();
+  await addDoc(collection(db,"punches"),{
+    uid:me.uid, employeeName:me.name||me.username||"", type, method,
+    dateKey:todayKeyTokyo(now), clientIso:now.toISOString(), timestamp:serverTimestamp(),
+    lat:gps?.lat??null, lng:gps?.lng??null, accuracyM:gps?.accuracy??null,
+    distanceM:distanceM==null?null:Math.round(distanceM), qrText:String(qrText||"").slice(0,300)
+  });
+  showMsg(t("punchOk")(type,timeTokyo(now)),"ok");
+  await loadMyToday();
+  if(me.role==="admin") await loadAdminToday();
+}
+async function startQrPunch(type){
+  pendingPunchType=type;
+  if(!office){ showMsg(t("officeNotSet"),"err"); return; }
+  $("gpsStatus").textContent=t("gpsChecking");
+  let gps;
+  try{ gps=await getGps(); }
+  catch(e){ showMsg(t("gpsDenied"),"err"); return; }
+  const distanceM=haversineM(gps.lat,gps.lng,Number(office.lat),Number(office.lng));
+  const radius=Number(office.radiusM||200);
+  $("gpsStatus").textContent=t("gpsOk")(distanceM,radius);
+  if(distanceM>radius){ showMsg(t("gpsOutside")(distanceM,radius),"err"); return; }
+  if(typeof Html5Qrcode==="undefined"){ showMsg(t("gpsDenied"),"err"); return; }
+  $("qrReader").classList.remove("hidden"); $("btnStopQr").classList.remove("hidden");
+  showMsg(t("qrHint"),"info");
+  qrScanner=new Html5Qrcode("qrReader");
+  try{
+    await qrScanner.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},
+      async(decodedText)=>{
+        await stopQr();
+        const text=String(decodedText||"");
+        if(!/kouwa/i.test(text)){ showMsg(t("qrWrong"),"err"); return; }
+        try{ await recordPunch(pendingPunchType,"qr+gps",gps,text); }
+        catch(e){ showMsg(String(e.message||e),"err"); }
+      },
+      ()=>{});
+  }catch(e){ await stopQr(); showMsg(t("gpsDenied")+" "+String(e.message||e),"err"); }
+}
+async function stopQr(){
+  try{ if(qrScanner) await qrScanner.stop(); }catch(e){}
+  try{ if(qrScanner) qrScanner.clear(); }catch(e){}
+  qrScanner=null; $("qrReader").classList.add("hidden"); $("btnStopQr").classList.add("hidden");
+}
+
+async function loadEmployees(){
+  const snap=await getDocs(collection(db,"employees"));
+  employees=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  const rows=employees.map(e=>`<tr><td>${escapeHtml(e.name||"")}<div class="muted">${escapeHtml(e.username||"")}</div></td><td>${escapeHtml(e.role||"")}</td><td>${escapeHtml(e.phone||"")}</td><td>${escapeHtml(e.visaType||"")} ${escapeHtml(e.visaExpiry||"")}</td><td>${escapeHtml(e.job||"")}</td></tr>`).join("");
+  $("employeeList").innerHTML=employees.length?`<table><thead><tr><th>${escapeHtml(t("name"))}</th><th>${escapeHtml(t("role"))}</th><th>${escapeHtml(t("phone"))}</th><th>${escapeHtml(t("visaType"))}</th><th>${escapeHtml(t("job"))}</th></tr></thead><tbody>${rows}</tbody></table>`:`<p class="muted">${escapeHtml(t("noData"))}</p>`;
+  const sel=$("editEmployeeSelect");
+  sel.innerHTML=employees.map(e=>`<option value="${escapeHtml(e.uid)}">${escapeHtml(e.name||e.username||e.uid)}</option>`).join("");
+  fillEditForm();
+}
+function fillEditForm(){
+  const e=employees.find(x=>x.uid===$("editEmployeeSelect").value); if(!e) return;
+  $("editName").value=e.name||""; $("editFurigana").value=e.furigana||""; $("editPhone").value=e.phone||"";
+  $("editRole").value=e.role||"employee"; $("editVisaType").value=e.visaType||""; $("editVisaExpiry").value=e.visaExpiry||"";
+  $("editStartDate").value=e.startDate||""; $("editJob").value=e.job||""; $("editSalaryForm").value=e.salaryForm||"";
+}
+async function loadAdminToday(){
+  const q=query(collection(db,"punches"),where("dateKey","==",todayKeyTokyo()));
+  const snap=await getDocs(q);
+  const punches=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>punchDate(a)-punchDate(b));
+  $("adminToday").innerHTML=punchTable(punches,true);
+}
+async function loadAdminMonth(){
+  const month=$("adminMonth").value||monthKeyTokyo();
+  // dateKey is YYYY-MM-DD; range query on string works lexicographically.
+  const q=query(collection(db,"punches"),where("dateKey",">=",month+"-01"),where("dateKey","<=",month+"-31"));
+  const snap=await getDocs(q);
+  const punches=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>punchDate(a)-punchDate(b));
+  const summary=calcSummary(punches);
+  adminMonthData={punches,summary,month};
+  $("adminSummary").innerHTML=summaryTable(summary);
+}
+function exportExcel(){
+  if(!adminMonthData.punches.length && !adminMonthData.summary.length){ showMsg(t("needAdminMonthFirst"),"err"); return; }
+  if(typeof XLSX==="undefined"){ showMsg("SheetJS chưa tải được. Kiểm tra mạng rồi thử lại.","err"); return; }
+  const month=adminMonthData.month||$("adminMonth").value||monthKeyTokyo();
+  const detail=[["Ngày","Tên","Loại","Giờ (Asia/Tokyo)","Cách ghi","Cách văn phòng (m)","Latitude","Longitude"]];
+  for(const p of adminMonthData.punches){
+    const d=punchDate(p);
+    detail.push([p.dateKey||todayKeyTokyo(d),p.employeeName||"",p.type==="in"?"VÀO CA":"RA CA",timeTokyo(d),p.method||"",p.distanceM??"",p.lat??"",p.lng??""]);
+  }
+  const summary=[["Tên","Ngày công","Tổng giờ (đã trừ nghỉ trưa 60 phút)","Tăng ca (giờ, phần vượt 8 giờ/ngày)"]];
+  for(const s of adminMonthData.summary){
+    summary.push([s.name,s.days,Number((s.totalMinutes/60).toFixed(2)),Number((s.overtimeMinutes/60).toFixed(2))]);
+  }
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(detail),"Chi tiết");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),"Tổng hợp");
+  XLSX.writeFile(wb,`Cham-cong-${month}.xlsx`);
+  showMsg(t("excelDone"),"ok");
+}
+async function createEmployee(){
+  const username=$("newUsername").value.trim().toLowerCase();
+  const password=$("newPassword").value;
+  if(!username || password.length<6){ showMsg("Username / password (6+).","err"); return; }
+  // Secondary app: creating a user there does not log out the admin on the primary app.
+  const secondaryApp=initializeApp(firebaseConfig,"Secondary-"+Date.now());
+  const secondaryAuth=getAuth(secondaryApp);
+  try{
+    const cred=await createUserWithEmailAndPassword(secondaryAuth,usernameToEmail(username),password);
+    const uid=cred.user.uid;
+    await setDoc(doc(db,"employees",uid),{
+      username, role:$("newRole").value, name:$("newName").value.trim(), furigana:$("newFurigana").value.trim(),
+      phone:$("newPhone").value.trim(), visaType:$("newVisaType").value.trim(), visaExpiry:$("newVisaExpiry").value,
+      startDate:$("newStartDate").value, job:$("newJob").value.trim(), salaryForm:$("newSalaryForm").value.trim(),
+      createdAt:serverTimestamp()
+    });
+    await signOut(secondaryAuth);
+    showMsg(t("createdEmployee")(username),"ok");
+    await loadEmployees();
+  } finally {
+    try{ await deleteApp(secondaryApp); }catch(e){}
+  }
+}
+function renderMyProfile(){
+  if(!me) return;
+  const rows=[["Username",me.username],["Name / Tên",me.name],["Furigana",me.furigana],["Phone / 電話",me.phone],["Role",me.role],["Visa",`${me.visaType||""} ${me.visaExpiry||""}`],["Start / 入社日",me.startDate],["Job / 業務",me.job],["Salary / 給与",me.salaryForm]];
+  $("myProfile").innerHTML=`<table><tbody>${rows.map(r=>`<tr><th>${escapeHtml(r[0])}</th><td>${escapeHtml(r[1]||"")}</td></tr>`).join("")}</tbody></table>`;
+}
+/* Local Face ID / fingerprint gate (WebAuthn platform authenticator).
+   This only unlocks the UI on this phone. It is NOT server Passkey verification. */
+function bufferToBase64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function base64ToBuffer(b64){ return Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer; }
+async function registerLocalUnlock(){
+  if(!window.PublicKeyCredential) throw new Error("WebAuthn not supported on this browser.");
+  const challenge=crypto.getRandomValues(new Uint8Array(32));
+  const cred=await navigator.credentials.create({publicKey:{
+    challenge, rp:{name:"KOUWA Cham cong",id:location.hostname},
+    user:{id:new TextEncoder().encode(me.uid),name:me.username||me.uid,displayName:me.name||me.username||"KOUWA"},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},
+    timeout:60000
+  }});
+  localStorage.setItem("kouwaLocalCredentialId",bufferToBase64(cred.rawId));
+  localStorage.setItem("kouwaLocalUsername",me.username||"");
+  $("btnLocalUnlock").classList.remove("hidden");
+  showMsg(t("localUnlockOn"),"ok");
+}
+async function localUnlock(){
+  const id=localStorage.getItem("kouwaLocalCredentialId");
+  if(!id) throw new Error("No local credential.");
+  const challenge=crypto.getRandomValues(new Uint8Array(32));
+  await navigator.credentials.get({publicKey:{
+    challenge, rpId:location.hostname, userVerification:"required", timeout:60000,
+    allowCredentials:[{type:"public-key",id:base64ToBuffer(id)}]
+  }});
+  // Local gate passed. Firebase session persistence keeps the real login;
+  // if the Firebase session has expired, the user still types the password.
+  const savedUser=localStorage.getItem("kouwaLocalUsername")||"";
+  if(savedUser) $("loginUsername").value=savedUser;
+  if(auth.currentUser && me){ showApp(); }
+  else { $("loginPassword").focus(); showMsg(t("loginHint"),"info"); }
+}
+function switchTab(name){
+  for(const key of ["Punch","Mine","Admin","Account"]){
+    $("tab"+key).classList.toggle("hidden",key!==name);
+    $("tabBtn"+key).classList.toggle("active",key===name);
+  }
+}
+function showApp(){
+  $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  $("meName").textContent=me.name||me.username||""; $("meRole").textContent=me.role||"";
+  $("meMeta").textContent=[me.username,me.job].filter(Boolean).join(" · ");
+  $("tabBtnAdmin").classList.toggle("hidden",me.role!=="admin");
+  renderMyProfile(); renderOfficeStatus();
+}
+function showLogin(){
+  $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden");
+  if(localStorage.getItem("kouwaLocalCredentialId")) $("btnLocalUnlock").classList.remove("hidden");
+}
+
+function guard(fn){ return async(...args)=>{ try{ await fn(...args); }catch(e){ console.error(e); showMsg(String(e?.message||e),"err"); } }; }
+$("btnLangVi").onclick=()=>{lang="vi";applyLang();};
+$("btnLangJa").onclick=()=>{lang="ja";applyLang();};
+$("btnLogin").onclick=guard(async()=>{
+  if(firebaseConfig.apiKey.startsWith("TODO")){ showMsg(t("needConfig"),"err"); return; }
+  await signInWithEmailAndPassword(auth,usernameToEmail($("loginUsername").value),$("loginPassword").value);
+  showMsg(t("loginOk"),"ok");
+});
+$("btnLocalUnlock").onclick=guard(async()=>{ try{ await localUnlock(); }catch(e){ showMsg(t("localUnlockFail"),"err"); } });
+$("btnLogout").onclick=guard(async()=>{ await stopQr(); await signOut(auth); });
+$("tabBtnPunch").onclick=()=>switchTab("Punch");
+$("tabBtnMine").onclick=guard(async()=>{ switchTab("Mine"); await loadMineMonth(); });
+$("tabBtnAdmin").onclick=guard(async()=>{ switchTab("Admin"); await loadEmployees(); await loadAdminToday(); });
+$("tabBtnAccount").onclick=()=>switchTab("Account");
+$("btnIn").onclick=guard(()=>startQrPunch("in"));
+$("btnOut").onclick=guard(()=>startQrPunch("out"));
+$("btnStopQr").onclick=guard(stopQr);
+$("btnSimIn").onclick=guard(()=>recordPunch("in","simulated",null,"SIMULATED-TEST"));
+$("btnSimOut").onclick=guard(()=>recordPunch("out","simulated",null,"SIMULATED-TEST"));
+$("btnGpsOnly").onclick=guard(async()=>{
+  if(!office){ showMsg(t("officeNotSet"),"err"); return; }
+  $("gpsStatus").textContent=t("gpsChecking");
+  try{
+    const gps=await getGps();
+    const d=haversineM(gps.lat,gps.lng,Number(office.lat),Number(office.lng));
+    $("gpsStatus").textContent=t("gpsOk")(d,Number(office.radiusM||200));
+  }catch(e){ $("gpsStatus").textContent=t("gpsDenied"); }
+});
+async function loadMineMonth(){
+  const month=$("myMonth").value||monthKeyTokyo();
+  const q=query(collection(db,"punches"),where("uid","==",me.uid),where("dateKey",">=",month+"-01"),where("dateKey","<=",month+"-31"));
+  const snap=await getDocs(q);
+  const punches=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>punchDate(a)-punchDate(b));
+  $("mySummary").innerHTML=summaryTable(calcSummary(punches));
+  $("myDetail").innerHTML=punchTable(punches,false);
+}
+$("btnLoadMine").onclick=guard(loadMineMonth);
+$("btnRefreshAdmin").onclick=guard(async()=>{ await loadEmployees(); await loadAdminToday(); });
+$("btnLoadAdminMonth").onclick=guard(loadAdminMonth);
+$("btnExportExcel").onclick=()=>{ try{ exportExcel(); }catch(e){ showMsg(String(e.message||e),"err"); } };
+$("btnCreateEmployee").onclick=guard(createEmployee);
+$("editEmployeeSelect").onchange=fillEditForm;
+$("btnSaveEmployee").onclick=guard(async()=>{
+  const uid=$("editEmployeeSelect").value; if(!uid) return;
+  await updateDoc(doc(db,"employees",uid),{
+    name:$("editName").value.trim(), furigana:$("editFurigana").value.trim(), phone:$("editPhone").value.trim(),
+    role:$("editRole").value, visaType:$("editVisaType").value.trim(), visaExpiry:$("editVisaExpiry").value,
+    startDate:$("editStartDate").value, job:$("editJob").value.trim(), salaryForm:$("editSalaryForm").value.trim()
+  });
+  showMsg(t("saved"),"ok"); await loadEmployees();
+});
+$("btnOfficeHere").onclick=guard(async()=>{
+  const gps=await getGps(); $("officeLat").value=gps.lat; $("officeLng").value=gps.lng;
+  showMsg(t("gpsOk")(0,Number($("officeRadius").value||200)),"info");
+});
+$("btnSaveOffice").onclick=guard(async()=>{
+  const data={lat:Number($("officeLat").value),lng:Number($("officeLng").value),radiusM:Number($("officeRadius").value||200),updatedAt:serverTimestamp()};
+  if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)) throw new Error("Latitude / Longitude");
+  await setDoc(doc(db,"settings","office"),data); office=data; renderOfficeStatus(); showMsg(t("saved"),"ok");
+});
+$("btnChangePassword").onclick=guard(async()=>{
+  const current=$("currentPassword").value, next=$("nextPassword").value;
+  if(next.length<6) throw new Error("Password 6+");
+  const cred=EmailAuthProvider.credential(auth.currentUser.email,current);
+  await reauthenticateWithCredential(auth.currentUser,cred);
+  await updatePassword(auth.currentUser,next);
+  $("currentPassword").value=""; $("nextPassword").value=""; showMsg(t("passwordChanged"),"ok");
+});
+$("btnRegisterLocalUnlock").onclick=guard(registerLocalUnlock);
+$("btnDisableLocalUnlock").onclick=()=>{
+  localStorage.removeItem("kouwaLocalCredentialId"); localStorage.removeItem("kouwaLocalUsername");
+  $("btnLocalUnlock").classList.add("hidden"); showMsg(t("localUnlockOff"),"ok");
+};
+
+$("myMonth").value=monthKeyTokyo();
+$("adminMonth").value=monthKeyTokyo();
+applyLang();
+if(localStorage.getItem("kouwaLocalCredentialId")) $("btnLocalUnlock").classList.remove("hidden");
+if(firebaseConfig.apiKey.startsWith("TODO")) showMsg(t("needConfig"),"info");
+
+onAuthStateChanged(auth, async(user)=>{
+  if(!user){ me=null; showLogin(); return; }
+  try{
+    const snap=await getDoc(doc(db,"employees",user.uid));
+    if(!snap.exists()){ showMsg(t("noProfile"),"err"); await signOut(auth); return; }
+    me={uid:user.uid,...snap.data()};
+    await loadOffice();
+    showApp(); switchTab("Punch");
+    await loadMyToday();
+    if(me.role==="admin"){ await loadEmployees(); await loadAdminToday(); }
+  }catch(e){ showMsg(String(e.message||e),"err"); }
+});
+</script>
+</body>
+</html>
