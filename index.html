@@ -236,7 +236,7 @@ const I18N = {
     appSub:"Chấm công / Quản lý nhân sự", loginTitle:"Đăng nhập", loginHint:"Nhập tên đăng nhập và mật khẩu do admin cấp. Không cần nhập email.",
     username:"Tên đăng nhập", password:"Mật khẩu", loginBtn:"Đăng nhập", localUnlockBtn:"Mở khóa bằng Face ID / vân tay trên máy này",
     faceNote:"Face ID chỉ mở khóa màn hình khi bạn vẫn đang đăng nhập trên máy này. Nếu đã bấm Đăng xuất thì phải nhập mật khẩu lại một lần. Muốn dùng Face ID lần sau, hãy bấm Khóa màn hình thay vì Đăng xuất.",
-    logout:"Đăng xuất", tabPunch:"Chấm công", tabMine:"Ngày công của tôi", tabAdmin:"Admin", tabAccount:"Tài khoản",
+    logout:"Đăng xuất", tabPunch:"Chấm công", tabMine:"Ngày công của tôi", tabAdmin:"Quản trị", tabAccount:"Tài khoản",
     punchTitle:"Chấm công hôm nay", punchHint:"Quét QR ở cửa văn phòng, hệ thống kiểm tra GPS rồi mới ghi giờ. Ngoài bán kính cho phép sẽ bị chặn.",
     clockIn:"VÀO CA", clockOut:"RA CA", scanQr:"Quét QR + GPS", stopQr:"Tắt camera", gpsOnly:"Kiểm tra GPS",
     simTitle:"Chỉ để test:", simHint:"Khi camera/GPS bị từ chối, nút dưới đây ghi chấm công mô phỏng. Admin sẽ thấy chữ “simulated” trong dữ liệu/Excel.",
@@ -272,7 +272,7 @@ const I18N = {
     createdEmployee:(u)=>`Đã tạo tài khoản ${u}. Hãy báo mật khẩu tạm cho nhân viên và nhắc họ tự đổi mật khẩu.`,
     saved:"Đã lưu.", passwordChanged:"Đã đổi mật khẩu.", localUnlockOn:"Đã bật khóa sinh trắc trên máy này.",
     localUnlockOff:"Đã tắt khóa sinh trắc trên máy này.", localUnlockFail:"Không mở khóa sinh trắc được. Hãy đăng nhập bằng mật khẩu.",
-    excelDone:"Đã xuất Excel.", needAdminMonthFirst:"Hãy bấm Xem bảng tháng trước khi xuất Excel.", lockScreen:"Khóa màn hình", faceNeedPassword:"Face ID chỉ mở khóa khi vẫn đang đăng nhập. Bạn đã đăng xuất nên hãy nhập mật khẩu một lần; lần sau bấm Khóa màn hình thay vì Đăng xuất.", faceNotSupported:"Máy/trình duyệt này không hỗ trợ Face ID/vân tay cho web. Hãy đăng nhập bằng mật khẩu.", lockedTitle:"Đã khóa màn hình", lockedHint:"Bấm nút dưới đây để mở bằng Face ID / vân tay.", profileUsername:"Tên đăng nhập", profileName:"Họ tên", profilePhone:"Số điện thoại", profileRole:"Quyền", profileVisa:"Visa", profileStart:"Ngày vào làm", profileJob:"Công việc", profileSalary:"Hình thức lương", sheetDetail:"Chi tiết", sheetSummary:"Tổng hợp", excelDate:"Ngày", excelName:"Tên", excelType:"Loại", excelTime:"Giờ (Asia/Tokyo)", excelMethod:"Cách ghi", excelDistance:"Cách văn phòng (m)", excelDays:"Ngày công", excelTotal:"Tổng giờ (trừ nghỉ trưa 60 phút, tối đa 8 giờ/ngày, không tính tăng ca)"
+    excelDone:"Đã xuất Excel.", needAdminMonthFirst:"Hãy bấm Xem bảng tháng trước khi xuất Excel.", lockScreen:"Khóa màn hình", roleAdmin:"Quản trị viên", roleEmployee:"Nhân viên", faceNeedPassword:"Face ID chỉ mở khóa khi vẫn đang đăng nhập. Bạn đã đăng xuất nên hãy nhập mật khẩu một lần; lần sau bấm Khóa màn hình thay vì Đăng xuất.", faceNotSupported:"Máy/trình duyệt này không hỗ trợ Face ID/vân tay cho web. Hãy đăng nhập bằng mật khẩu.", lockedTitle:"Đã khóa màn hình", lockedHint:"Bấm nút dưới đây để mở bằng Face ID / vân tay.", profileUsername:"Tên đăng nhập", profileName:"Họ tên", profilePhone:"Số điện thoại", profileRole:"Quyền", profileVisa:"Visa", profileStart:"Ngày vào làm", profileJob:"Công việc", profileSalary:"Hình thức lương", sheetDetail:"Chi tiết", sheetSummary:"Tổng hợp", excelDate:"Ngày", excelName:"Tên", excelType:"Loại", excelTime:"Giờ (Asia/Tokyo)", excelMethod:"Cách ghi", excelDistance:"Cách văn phòng (m)", excelDays:"Ngày công", excelTotal:"Tổng giờ (trừ nghỉ trưa 60 phút, tối đa 8 giờ/ngày, không tính tăng ca)"
   },
   ja: {
     appSub:"勤怠 / 人事管理", loginTitle:"ログイン", loginHint:"管理者から受け取ったユーザー名とパスワードを入力してください。メールアドレスは不要です。",
@@ -314,7 +314,7 @@ const I18N = {
     createdEmployee:(u)=>`アカウント ${u} を作成しました。仮パスワードを本人に伝え、変更を依頼してください。`,
     saved:"保存しました。", passwordChanged:"パスワードを変更しました。", localUnlockOn:"この端末の生体ロックを有効化しました。",
     localUnlockOff:"この端末の生体ロックを無効化しました。", localUnlockFail:"生体ロックを開けません。パスワードでログインしてください。",
-    excelDone:"Excelを出力しました。", needAdminMonthFirst:"Excel出力の前に月次表を表示してください。", lockScreen:"画面ロック", faceNeedPassword:"Face IDはログイン中の画面ロック解除専用です。ログアウト済みのため、パスワードを一度入力してください。次回はログアウトではなく画面ロックを押してください。", faceNotSupported:"この端末/ブラウザはWebのFace ID/指紋に対応していません。パスワードでログインしてください。", lockedTitle:"画面がロックされています", lockedHint:"下のボタンを押してFace ID / 指紋で開いてください。", profileUsername:"ユーザー名", profileName:"氏名", profilePhone:"電話番号", profileRole:"権限", profileVisa:"在留資格", profileStart:"入社日", profileJob:"業務", profileSalary:"給与形態", sheetDetail:"詳細", sheetSummary:"集計", excelDate:"日付", excelName:"名前", excelType:"種別", excelTime:"時刻（Asia/Tokyo）", excelMethod:"記録方法", excelDistance:"事務所から（m）", excelDays:"勤務日数", excelTotal:"合計時間（昼休み60分を除く、1日最大8時間、残業計算なし）"
+    excelDone:"Excelを出力しました。", needAdminMonthFirst:"Excel出力の前に月次表を表示してください。", lockScreen:"画面ロック", roleAdmin:"管理者", roleEmployee:"社員", faceNeedPassword:"Face IDはログイン中の画面ロック解除専用です。ログアウト済みのため、パスワードを一度入力してください。次回はログアウトではなく画面ロックを押してください。", faceNotSupported:"この端末/ブラウザはWebのFace ID/指紋に対応していません。パスワードでログインしてください。", lockedTitle:"画面がロックされています", lockedHint:"下のボタンを押してFace ID / 指紋で開いてください。", profileUsername:"ユーザー名", profileName:"氏名", profilePhone:"電話番号", profileRole:"権限", profileVisa:"在留資格", profileStart:"入社日", profileJob:"業務", profileSalary:"給与形態", sheetDetail:"詳細", sheetSummary:"集計", excelDate:"日付", excelName:"名前", excelType:"種別", excelTime:"時刻（Asia/Tokyo）", excelMethod:"記録方法", excelDistance:"事務所から（m）", excelDays:"勤務日数", excelTotal:"合計時間（昼休み60分を除く、1日最大8時間、残業計算なし）"
   }
 };
 const t = key => (I18N[lang] && I18N[lang][key]) || I18N.vi[key] || key;
@@ -356,6 +356,7 @@ function getGps(){
       err=>reject(err), {enableHighAccuracy:true,timeout:15000,maximumAge:0});
   });
 }
+function roleLabel(role){ return role==="admin"?t("roleAdmin"):t("roleEmployee"); }
 function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 function renderOfficeStatus(){
@@ -475,7 +476,7 @@ async function stopQr(){
 }
 
 function renderEmployeeList(){
-  const rows=employees.map(e=>`<tr><td>${escapeHtml(e.name||"")}<div class="muted">${escapeHtml(e.username||"")}</div></td><td>${escapeHtml(e.role||"")}</td><td>${escapeHtml(e.phone||"")}</td><td>${escapeHtml(e.visaType||"")} ${escapeHtml(e.visaExpiry||"")}</td><td>${escapeHtml(e.job||"")}</td></tr>`).join("");
+  const rows=employees.map(e=>`<tr><td>${escapeHtml(e.name||e.username||"")}${e.username&&e.username.toLowerCase()!==(e.name||"").toLowerCase()?`<div class="muted">${escapeHtml(e.username)}</div>`:""}</td><td>${escapeHtml(roleLabel(e.role))}</td><td>${escapeHtml(e.phone||"")}</td><td>${escapeHtml(e.visaType||"")} ${escapeHtml(e.visaExpiry||"")}</td><td>${escapeHtml(e.job||"")}</td></tr>`).join("");
   $("employeeList").innerHTML=employees.length?`<table><thead><tr><th>${escapeHtml(t("name"))}</th><th>${escapeHtml(t("role"))}</th><th>${escapeHtml(t("phone"))}</th><th>${escapeHtml(t("visaType"))}</th><th>${escapeHtml(t("job"))}</th></tr></thead><tbody>${rows}</tbody></table>`:`<p class="muted">${escapeHtml(t("noData"))}</p>`;
   const sel=$("editEmployeeSelect");
   sel.innerHTML=employees.map(e=>`<option value="${escapeHtml(e.uid)}">${escapeHtml(e.name||e.username||e.uid)}</option>`).join("");
@@ -553,7 +554,7 @@ async function createEmployee(){
 }
 function renderMyProfile(){
   if(!me) return;
-  const rows=[[t("profileUsername"),me.username],[t("profileName"),me.name],["Furigana",me.furigana],[t("profilePhone"),me.phone],[t("profileRole"),me.role],[t("profileVisa"),`${me.visaType||""} ${me.visaExpiry||""}`],[t("profileStart"),me.startDate],[t("profileJob"),me.job],[t("profileSalary"),me.salaryForm]];
+  const rows=[[t("profileUsername"),me.username],[t("profileName"),me.name],["Furigana",me.furigana],[t("profilePhone"),me.phone],[t("profileRole"),roleLabel(me.role)],[t("profileVisa"),`${me.visaType||""} ${me.visaExpiry||""}`],[t("profileStart"),me.startDate],[t("profileJob"),me.job],[t("profileSalary"),me.salaryForm]];
   $("myProfile").innerHTML=`<table><tbody>${rows.map(r=>`<tr><th>${escapeHtml(r[0])}</th><td>${escapeHtml(r[1]||"")}</td></tr>`).join("")}</tbody></table>`;
 }
 /* Local Face ID / fingerprint gate (WebAuthn platform authenticator).
@@ -601,8 +602,12 @@ function switchTab(name){
 }
 function showApp(){
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
-  $("meName").textContent=me.name||me.username||""; $("meRole").textContent=me.role||"";
-  $("meMeta").textContent=[me.username,me.job].filter(Boolean).join(" · ");
+  $("meName").textContent=me.name||me.username||""; $("meRole").textContent=roleLabel(me.role);
+  const metaParts=[];
+  if(me.username && me.username.toLowerCase()!==(me.name||"").toLowerCase()) metaParts.push(me.username);
+  if(me.job) metaParts.push(me.job);
+  $("meMeta").textContent=metaParts.join(" · ");
+  $("meMeta").classList.toggle("hidden",!metaParts.length);
   $("tabBtnAdmin").classList.toggle("hidden",me.role!=="admin");
   $("btnLock").classList.toggle("hidden",!localStorage.getItem("kouwaLocalCredentialId"));
   renderMyProfile(); renderOfficeStatus();
