@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KOUWA Chấm công / 勤怠</title>
+<title>株式会社 紘和 KOWA — Chấm công / 勤怠</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root{--navy:#12355b;--gold:#f2b705;--bg:#f4f6f8;--card:#fff;--text:#17202a;--muted:#667085;--green:#12805c;--red:#c0392b;--border:#d9dee6}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:17px}
   header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
-  header h1{font-size:20px;margin:0} header .sub{font-size:13px;opacity:.85}
+  header h1{font-size:19px;margin:0;white-space:nowrap} header .sub{font-size:13px;opacity:.85} .brand{display:flex;gap:11px;align-items:center;min-width:0} .brand img{width:54px;height:54px;border-radius:12px;background:#fff;object-fit:cover;flex:0 0 auto} .kowa{color:var(--gold);letter-spacing:3px;font-size:15px;margin-left:5px} .login-logo{display:block;width:min(270px,78vw);margin:2px auto 8px;border-radius:14px} @media(max-width:560px){header{padding:10px 11px;gap:7px}.brand img{width:46px;height:46px}header h1{font-size:16px}.kowa{font-size:13px;letter-spacing:2px}header .row button{padding:10px 9px;font-size:14px}}
   main{max-width:980px;margin:0 auto;padding:14px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0}
   label{display:block;font-weight:650;margin:12px 0 5px} input,select,textarea{width:100%;padding:13px;border:1px solid #b8c0cc;border-radius:10px;font-size:17px;background:#fff}
@@ -31,7 +33,7 @@
 </head>
 <body>
 <header>
-  <div><h1>KOUWA</h1><div class="sub" data-i18n="appSub">Chấm công / Quản lý nhân sự</div></div>
+  <div class="brand"><img src="logo-mark.png" alt="株式会社 紘和 KOWA"><div><h1>株式会社 紘和<span class="kowa">KOWA</span></h1><div class="sub" data-i18n="appSub">Chấm công / Quản lý nhân sự</div></div></div>
   <div class="row shrink">
     <button id="btnLangVi" class="secondary shrink" type="button">Tiếng Việt</button>
     <button id="btnLangJa" class="secondary shrink" type="button">日本語</button>
@@ -42,6 +44,7 @@
 
   <!-- LOGIN -->
   <section id="loginView" class="card">
+    <img class="login-logo" src="logo-full.jpg" alt="株式会社 紘和 KOWA — 人と人、想いを紡ぎ、未来を和らげる">
     <h2 data-i18n="loginTitle">Đăng nhập</h2>
     <p class="muted" data-i18n="loginHint">Nhập tên đăng nhập và mật khẩu do admin cấp. Không cần nhập email.</p>
     <label for="loginUsername" data-i18n="username">Tên đăng nhập</label>
@@ -262,7 +265,7 @@ const I18N = {
     gpsOk:(d,r)=>`GPS: cách văn phòng khoảng ${Math.round(d)}m / cho phép ${r}m.`,
     gpsOutside:(d,r)=>`Ngoài vùng chấm công: cách văn phòng khoảng ${Math.round(d)}m, chỉ cho phép ${r}m. Không ghi giờ.`,
     gpsDenied:"Không lấy được GPS. Hãy bật vị trí cho trình duyệt, hoặc dùng nút mô phỏng chỉ để test.",
-    qrHint:"Đưa camera vào mã QR ở cửa văn phòng…", qrWrong:"Mã QR này không phải QR KOUWA. Không ghi giờ.",
+    qrHint:"Đưa camera vào mã QR ở cửa văn phòng…", qrWrong:"Mã QR này không phải QR KOWA. Không ghi giờ.",
     punchOk:(type,time)=>`Đã ghi ${type==="in"?"VÀO CA":"RA CA"} lúc ${time}.`,
     alreadyIn:"Bạn đã VÀO CA rồi, chưa RA CA. Không ghi trùng.", notIn:"Bạn chưa VÀO CA nên chưa RA CA được.",
     noData:"Chưa có dữ liệu.", days:"Ngày công", totalHours:"Tổng giờ", overtime:"Tăng ca (giờ)", date:"Ngày", name:"Tên", type:"Loại", time:"Giờ", method:"Cách ghi", distance:"Cách VP (m)",
@@ -304,7 +307,7 @@ const I18N = {
     gpsOk:(d,r)=>`GPS: 事務所から約 ${Math.round(d)}m / 許可 ${r}m。`,
     gpsOutside:(d,r)=>`打刻範囲外です: 事務所から約 ${Math.round(d)}m、許可は ${r}m。記録しません。`,
     gpsDenied:"GPSを取得できません。ブラウザの位置情報を許可するか、テスト専用の模擬ボタンを使ってください。",
-    qrHint:"事務所ドアのQRにカメラを向けてください…", qrWrong:"KOUWAのQRではありません。記録しません。",
+    qrHint:"事務所ドアのQRにカメラを向けてください…", qrWrong:"KOWAのQRではありません。記録しません。",
     punchOk:(type,time)=>`${type==="in"?"出勤":"退勤"}を ${time} に記録しました。`,
     alreadyIn:"すでに出勤記録があります。重複記録しません。", notIn:"出勤記録がないため退勤できません。",
     noData:"データがありません。", days:"勤務日数", totalHours:"合計時間", overtime:"残業（時間）", date:"日付", name:"名前", type:"種別", time:"時刻", method:"記録方法", distance:"事務所から(m)",
@@ -522,7 +525,7 @@ function exportExcel(){
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(detail),t("sheetDetail"));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),t("sheetSummary"));
-  XLSX.writeFile(wb,lang==="ja"?`KOUWA-勤怠-${month}.xlsx`:`Cham-cong-${month}.xlsx`);
+  XLSX.writeFile(wb,lang==="ja"?`KOWA-勤怠-${month}.xlsx`:`KOWA-Cham-cong-${month}.xlsx`);
   showMsg(t("excelDone"),"ok");
 }
 async function createEmployee(){
@@ -565,8 +568,8 @@ async function registerLocalUnlock(){
   }
   const challenge=crypto.getRandomValues(new Uint8Array(32));
   const cred=await navigator.credentials.create({publicKey:{
-    challenge, rp:{name:"KOUWA Cham cong",id:location.hostname},
-    user:{id:new TextEncoder().encode(me.uid),name:me.username||me.uid,displayName:me.name||me.username||"KOUWA"},
+    challenge, rp:{name:"KOWA",id:location.hostname},
+    user:{id:new TextEncoder().encode(me.uid),name:me.username||me.uid,displayName:me.name||me.username||"KOWA"},
     pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
     authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
     timeout:60000
