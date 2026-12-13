@@ -90,11 +90,13 @@
       </div>
       <p id="gpsStatus" class="muted"></p>
       <div class="warn">
-        <strong data-i18n="simTitle">Chỉ để test:</strong>
-        <span data-i18n="simHint">Khi camera/GPS bị từ chối, nút dưới đây ghi chấm công mô phỏng. Admin sẽ thấy chữ “simulated” trong dữ liệu/Excel.</span>
+        <strong data-i18n="offsiteTitle">Chấm ngoài văn phòng:</strong>
+        <span data-i18n="offsiteHint">Hôm nào đi thẳng công trường hoặc về thẳng từ công trường, không qua văn phòng, thì dùng 2 nút dưới đây. Không cần quét QR, nhưng máy sẽ lưu GPS để quản trị kiểm tra sau.</span>
+        <label for="offsiteNote" data-i18n="offsiteNoteLabel">Tên công trường (không bắt buộc)</label>
+        <input id="offsiteNote" type="text" autocomplete="off">
         <div class="row" style="margin-top:10px">
-          <button id="btnSimIn" class="secondary" type="button" data-i18n="simIn">Test VÀO (mô phỏng)</button>
-          <button id="btnSimOut" class="secondary" type="button" data-i18n="simOut">Test RA (mô phỏng)</button>
+          <button id="btnOffsiteIn" class="secondary" type="button" data-i18n="offsiteIn">VÀO — đi thẳng công trường</button>
+          <button id="btnOffsiteOut" class="secondary" type="button" data-i18n="offsiteOut">RA — về thẳng từ công trường</button>
         </div>
       </div>
     </section>
@@ -237,10 +239,11 @@ const I18N = {
     username:"Tên đăng nhập", password:"Mật khẩu", loginBtn:"Đăng nhập", localUnlockBtn:"Mở khóa bằng Face ID / vân tay trên máy này",
     faceNote:"Face ID chỉ mở khóa màn hình khi bạn vẫn đang đăng nhập trên máy này. Nếu đã bấm Đăng xuất thì phải nhập mật khẩu lại một lần. Muốn dùng Face ID lần sau, hãy bấm Khóa màn hình thay vì Đăng xuất.",
     logout:"Đăng xuất", tabPunch:"Chấm công", tabMine:"Ngày công của tôi", tabAdmin:"Quản trị", tabAccount:"Tài khoản",
-    punchTitle:"Chấm công hôm nay", punchHint:"Quét QR ở cửa văn phòng, hệ thống kiểm tra GPS rồi mới ghi giờ. Ngoài bán kính cho phép sẽ bị chặn.",
+    punchTitle:"Chấm công hôm nay", punchHint:"Ở văn phòng thì quét QR ở cửa, hệ thống kiểm tra GPS rồi mới ghi giờ. Đi thẳng công trường hoặc về thẳng thì dùng nút Chấm ngoài văn phòng ở dưới.",
     clockIn:"VÀO CA", clockOut:"RA CA", scanQr:"Quét QR + GPS", stopQr:"Tắt camera", gpsOnly:"Kiểm tra GPS",
-    simTitle:"Chỉ để test:", simHint:"Khi camera/GPS bị từ chối, nút dưới đây ghi chấm công mô phỏng. Admin sẽ thấy chữ “simulated” trong dữ liệu/Excel.",
-    simIn:"Test VÀO (mô phỏng)", simOut:"Test RA (mô phỏng)", myMonthTitle:"Ngày công của tôi", month:"Tháng", view:"Xem",
+    offsiteTitle:"Chấm ngoài văn phòng:", offsiteHint:"Hôm nào đi thẳng công trường hoặc về thẳng từ công trường, không qua văn phòng, thì dùng 2 nút dưới đây. Không cần quét QR, nhưng máy sẽ lưu GPS để quản trị kiểm tra sau.",
+    offsiteNoteLabel:"Tên công trường (không bắt buộc)", offsiteIn:"VÀO — đi thẳng công trường", offsiteOut:"RA — về thẳng từ công trường",
+    reasonDirectSite:"Đi thẳng công trường", reasonDirectHome:"Về thẳng từ công trường", methodQrGps:"QR+GPS văn phòng", methodOffsite:"Ngoài văn phòng (GPS)", methodSimulated:"Mô phỏng (test cũ)", mapLink:"Bản đồ", myMonthTitle:"Ngày công của tôi", month:"Tháng", view:"Xem",
     adminTodayTitle:"Admin — hôm nay", refresh:"Tải lại", adminMonthTitle:"Admin — bảng tháng + Excel", exportExcel:"Xuất Excel .xlsx",
     excelHint:"File Excel xuất theo ngôn ngữ đang chọn, có 2 sheet Chi tiết và Tổng hợp. Chỉ báo ngày đi làm và giờ vào/ra, tổng giờ đã trừ 60 phút nghỉ trưa và tính tối đa 8 giờ/ngày, về muộn hơn không tính tăng ca.",
     employeesTitle:"Nhân viên", createEmployeeTitle:"Admin tạo tài khoản nhân viên",
@@ -264,7 +267,7 @@ const I18N = {
     officeInfo:(r)=>`Văn phòng: bán kính cho phép ${r}m.`, gpsChecking:"Đang lấy GPS…",
     gpsOk:(d,r)=>`GPS: cách văn phòng khoảng ${Math.round(d)}m / cho phép ${r}m.`,
     gpsOutside:(d,r)=>`Ngoài vùng chấm công: cách văn phòng khoảng ${Math.round(d)}m, chỉ cho phép ${r}m. Không ghi giờ.`,
-    gpsDenied:"Không lấy được GPS. Hãy bật vị trí cho trình duyệt, hoặc dùng nút mô phỏng chỉ để test.",
+    gpsDenied:"Không lấy được GPS. Hãy bật vị trí cho trình duyệt rồi thử lại.", gpsOffsite:(d)=>`GPS ngoài văn phòng: cách văn phòng khoảng ${Math.round(d)}m. Vị trí đã được lưu để quản trị kiểm tra.`, confirmOffsite:(type)=>type==="in"?"Chấm VÀO CA ngoài văn phòng (đi thẳng công trường)? Vị trí GPS sẽ được lưu.":"Chấm RA CA ngoài văn phòng (về thẳng từ công trường)? Vị trí GPS sẽ được lưu.",
     qrHint:"Đưa camera vào mã QR ở cửa văn phòng…", qrWrong:"Mã QR này không phải QR KOWA. Không ghi giờ.",
     punchOk:(type,time)=>`Đã ghi ${type==="in"?"VÀO CA":"RA CA"} lúc ${time}.`,
     alreadyIn:"Bạn đã VÀO CA rồi, chưa RA CA. Không ghi trùng.", notIn:"Bạn chưa VÀO CA nên chưa RA CA được.",
@@ -272,17 +275,18 @@ const I18N = {
     createdEmployee:(u)=>`Đã tạo tài khoản ${u}. Hãy báo mật khẩu tạm cho nhân viên và nhắc họ tự đổi mật khẩu.`,
     saved:"Đã lưu.", passwordChanged:"Đã đổi mật khẩu.", localUnlockOn:"Đã bật khóa sinh trắc trên máy này.",
     localUnlockOff:"Đã tắt khóa sinh trắc trên máy này.", localUnlockFail:"Không mở khóa sinh trắc được. Hãy đăng nhập bằng mật khẩu.",
-    excelDone:"Đã xuất Excel.", needAdminMonthFirst:"Hãy bấm Xem bảng tháng trước khi xuất Excel.", lockScreen:"Khóa màn hình", roleAdmin:"Quản trị viên", roleEmployee:"Nhân viên", faceNeedPassword:"Face ID chỉ mở khóa khi vẫn đang đăng nhập. Bạn đã đăng xuất nên hãy nhập mật khẩu một lần; lần sau bấm Khóa màn hình thay vì Đăng xuất.", faceNotSupported:"Máy/trình duyệt này không hỗ trợ Face ID/vân tay cho web. Hãy đăng nhập bằng mật khẩu.", lockedTitle:"Đã khóa màn hình", lockedHint:"Bấm nút dưới đây để mở bằng Face ID / vân tay.", profileUsername:"Tên đăng nhập", profileName:"Họ tên", profilePhone:"Số điện thoại", profileRole:"Quyền", profileVisa:"Visa", profileStart:"Ngày vào làm", profileJob:"Công việc", profileSalary:"Hình thức lương", sheetDetail:"Chi tiết", sheetSummary:"Tổng hợp", excelDate:"Ngày", excelName:"Tên", excelType:"Loại", excelTime:"Giờ (Asia/Tokyo)", excelMethod:"Cách ghi", excelDistance:"Cách văn phòng (m)", excelDays:"Ngày công", excelTotal:"Tổng giờ (trừ nghỉ trưa 60 phút, tối đa 8 giờ/ngày, không tính tăng ca)"
+    excelDone:"Đã xuất Excel.", needAdminMonthFirst:"Hãy bấm Xem bảng tháng trước khi xuất Excel.", lockScreen:"Khóa màn hình", roleAdmin:"Quản trị viên", roleEmployee:"Nhân viên", faceNeedPassword:"Face ID chỉ mở khóa khi vẫn đang đăng nhập. Bạn đã đăng xuất nên hãy nhập mật khẩu một lần; lần sau bấm Khóa màn hình thay vì Đăng xuất.", faceNotSupported:"Máy/trình duyệt này không hỗ trợ Face ID/vân tay cho web. Hãy đăng nhập bằng mật khẩu.", lockedTitle:"Đã khóa màn hình", lockedHint:"Bấm nút dưới đây để mở bằng Face ID / vân tay.", profileUsername:"Tên đăng nhập", profileName:"Họ tên", profilePhone:"Số điện thoại", profileRole:"Quyền", profileVisa:"Visa", profileStart:"Ngày vào làm", profileJob:"Công việc", profileSalary:"Hình thức lương", sheetDetail:"Chi tiết", sheetSummary:"Tổng hợp", excelDate:"Ngày", excelName:"Tên", excelType:"Loại", excelTime:"Giờ (Asia/Tokyo)", excelMethod:"Cách ghi", excelReason:"Lý do / công trường", excelMap:"Link bản đồ", excelDistance:"Cách văn phòng (m)", excelDays:"Ngày công", excelTotal:"Tổng giờ (trừ nghỉ trưa 60 phút, tối đa 8 giờ/ngày, không tính tăng ca)"
   },
   ja: {
     appSub:"勤怠 / 人事管理", loginTitle:"ログイン", loginHint:"管理者から受け取ったユーザー名とパスワードを入力してください。メールアドレスは不要です。",
     username:"ユーザー名", password:"パスワード", loginBtn:"ログイン", localUnlockBtn:"この端末のFace ID / 指紋で開く",
     faceNote:"Face IDはこの端末でログイン中の画面ロック解除専用です。ログアウトした後はパスワード入力が一度必要です。次回Face IDを使う場合は、ログアウトではなく画面ロックを押してください。",
     logout:"ログアウト", tabPunch:"打刻", tabMine:"私の勤怠", tabAdmin:"管理者", tabAccount:"アカウント",
-    punchTitle:"本日の打刻", punchHint:"事務所ドアのQRを読み取り、GPSを確認してから記録します。許可範囲外では記録されません。",
+    punchTitle:"本日の打刻", punchHint:"事務所ではドアのQRを読み取り、GPSを確認してから記録します。現場へ直行・現場から直帰する場合は下の「事務所外打刻」を使ってください。",
     clockIn:"出勤", clockOut:"退勤", scanQr:"QR + GPS", stopQr:"カメラを止める", gpsOnly:"GPS確認",
-    simTitle:"テスト専用:", simHint:"カメラ/GPSが使えない場合の模擬打刻です。管理者画面とExcelには simulated と表示されます。",
-    simIn:"出勤テスト（模擬）", simOut:"退勤テスト（模擬）", myMonthTitle:"私の勤怠", month:"月", view:"表示",
+    offsiteTitle:"事務所外打刻:", offsiteHint:"現場へ直行、または現場から直帰して事務所に寄らない日は、下の2つのボタンを使ってください。QRは不要ですが、管理者が後で確認できるようGPS位置を保存します。",
+    offsiteNoteLabel:"現場名（任意）", offsiteIn:"出勤 — 現場へ直行", offsiteOut:"退勤 — 現場から直帰",
+    reasonDirectSite:"現場へ直行", reasonDirectHome:"現場から直帰", methodQrGps:"事務所QR+GPS", methodOffsite:"事務所外（GPS）", methodSimulated:"模擬（旧テスト）", mapLink:"地図", myMonthTitle:"私の勤怠", month:"月", view:"表示",
     adminTodayTitle:"管理者 — 本日", refresh:"再読み込み", adminMonthTitle:"管理者 — 月次表 + Excel", exportExcel:"Excel .xlsx を出力",
     excelHint:"Excelは選択中の言語で出力され、シートは「詳細」と「集計」の2つです。出勤日と出退勤時刻のみを報告し、合計時間は昼休み60分を引いて1日最大8時間までで、遅く帰っても残業には計算しません。",
     employeesTitle:"社員", createEmployeeTitle:"管理者が社員アカウントを作成",
@@ -306,7 +310,7 @@ const I18N = {
     officeInfo:(r)=>`事務所: 許可半径 ${r}m。`, gpsChecking:"GPS取得中…",
     gpsOk:(d,r)=>`GPS: 事務所から約 ${Math.round(d)}m / 許可 ${r}m。`,
     gpsOutside:(d,r)=>`打刻範囲外です: 事務所から約 ${Math.round(d)}m、許可は ${r}m。記録しません。`,
-    gpsDenied:"GPSを取得できません。ブラウザの位置情報を許可するか、テスト専用の模擬ボタンを使ってください。",
+    gpsDenied:"GPSを取得できません。ブラウザの位置情報を許可して再試行してください。", gpsOffsite:(d)=>`事務所外GPS: 事務所から約 ${Math.round(d)}m。管理者確認用に位置を保存しました。`, confirmOffsite:(type)=>type==="in"?"事務所外で出勤打刻（現場へ直行）しますか？GPS位置が保存されます。":"事務所外で退勤打刻（現場から直帰）しますか？GPS位置が保存されます。",
     qrHint:"事務所ドアのQRにカメラを向けてください…", qrWrong:"KOWAのQRではありません。記録しません。",
     punchOk:(type,time)=>`${type==="in"?"出勤":"退勤"}を ${time} に記録しました。`,
     alreadyIn:"すでに出勤記録があります。重複記録しません。", notIn:"出勤記録がないため退勤できません。",
@@ -314,7 +318,7 @@ const I18N = {
     createdEmployee:(u)=>`アカウント ${u} を作成しました。仮パスワードを本人に伝え、変更を依頼してください。`,
     saved:"保存しました。", passwordChanged:"パスワードを変更しました。", localUnlockOn:"この端末の生体ロックを有効化しました。",
     localUnlockOff:"この端末の生体ロックを無効化しました。", localUnlockFail:"生体ロックを開けません。パスワードでログインしてください。",
-    excelDone:"Excelを出力しました。", needAdminMonthFirst:"Excel出力の前に月次表を表示してください。", lockScreen:"画面ロック", roleAdmin:"管理者", roleEmployee:"社員", faceNeedPassword:"Face IDはログイン中の画面ロック解除専用です。ログアウト済みのため、パスワードを一度入力してください。次回はログアウトではなく画面ロックを押してください。", faceNotSupported:"この端末/ブラウザはWebのFace ID/指紋に対応していません。パスワードでログインしてください。", lockedTitle:"画面がロックされています", lockedHint:"下のボタンを押してFace ID / 指紋で開いてください。", profileUsername:"ユーザー名", profileName:"氏名", profilePhone:"電話番号", profileRole:"権限", profileVisa:"在留資格", profileStart:"入社日", profileJob:"業務", profileSalary:"給与形態", sheetDetail:"詳細", sheetSummary:"集計", excelDate:"日付", excelName:"名前", excelType:"種別", excelTime:"時刻（Asia/Tokyo）", excelMethod:"記録方法", excelDistance:"事務所から（m）", excelDays:"勤務日数", excelTotal:"合計時間（昼休み60分を除く、1日最大8時間、残業計算なし）"
+    excelDone:"Excelを出力しました。", needAdminMonthFirst:"Excel出力の前に月次表を表示してください。", lockScreen:"画面ロック", roleAdmin:"管理者", roleEmployee:"社員", faceNeedPassword:"Face IDはログイン中の画面ロック解除専用です。ログアウト済みのため、パスワードを一度入力してください。次回はログアウトではなく画面ロックを押してください。", faceNotSupported:"この端末/ブラウザはWebのFace ID/指紋に対応していません。パスワードでログインしてください。", lockedTitle:"画面がロックされています", lockedHint:"下のボタンを押してFace ID / 指紋で開いてください。", profileUsername:"ユーザー名", profileName:"氏名", profilePhone:"電話番号", profileRole:"権限", profileVisa:"在留資格", profileStart:"入社日", profileJob:"業務", profileSalary:"給与形態", sheetDetail:"詳細", sheetSummary:"集計", excelDate:"日付", excelName:"名前", excelType:"種別", excelTime:"時刻（Asia/Tokyo）", excelMethod:"記録方法", excelReason:"理由／現場名", excelMap:"地図リンク", excelDistance:"事務所から（m）", excelDays:"勤務日数", excelTotal:"合計時間（昼休み60分を除く、1日最大8時間、残業計算なし）"
   }
 };
 const t = key => (I18N[lang] && I18N[lang][key]) || I18N.vi[key] || key;
@@ -363,11 +367,19 @@ function renderOfficeStatus(){
   const el=$("officeStatus"); if(!el) return;
   el.textContent = office ? t("officeInfo")(office.radiusM||200) : t("officeNotSet");
 }
+function methodLabel(p){
+  if(p.method==="qr+gps") return t("methodQrGps");
+  if(p.method==="gps-offsite") return p.reason==="direct-home"?t("reasonDirectHome"):t("reasonDirectSite");
+  if(p.method==="simulated") return t("methodSimulated");
+  return p.method||"";
+}
 function punchTable(punches, showName=false){
   if(!punches.length) return `<p class="muted">${escapeHtml(t("noData"))}</p>`;
   const rows=punches.map(p=>{
     const d=punchDate(p);
-    return `<tr>${showName?`<td>${escapeHtml(p.employeeName||"")}</td>`:""}<td>${escapeHtml(p.dateKey||todayKeyTokyo(d))}</td><td>${p.type==="in"?escapeHtml(t("clockIn")):escapeHtml(t("clockOut"))}</td><td>${escapeHtml(timeTokyo(d))}</td><td>${escapeHtml(p.method||"")}</td><td>${p.distanceM==null?"":Math.round(p.distanceM)}</td></tr>`;
+    const map=(p.lat!=null&&p.lng!=null)?` <a href="https://www.google.com/maps?q=${encodeURIComponent(p.lat)},${encodeURIComponent(p.lng)}" target="_blank" rel="noopener">${escapeHtml(t("mapLink"))}</a>`:"";
+    const note=p.note?`<div class="muted">${escapeHtml(p.note)}</div>`:"";
+    return `<tr>${showName?`<td>${escapeHtml(p.employeeName||"")}</td>`:""}<td>${escapeHtml(p.dateKey||todayKeyTokyo(d))}</td><td>${p.type==="in"?escapeHtml(t("clockIn")):escapeHtml(t("clockOut"))}</td><td>${escapeHtml(timeTokyo(d))}</td><td>${escapeHtml(methodLabel(p))}${note}${map}</td><td>${p.distanceM==null?"":Math.round(p.distanceM)}</td></tr>`;
   }).join("");
   return `<table><thead><tr>${showName?`<th>${escapeHtml(t("name"))}</th>`:""}<th>${escapeHtml(t("date"))}</th><th>${escapeHtml(t("type"))}</th><th>${escapeHtml(t("time"))}</th><th>${escapeHtml(t("method"))}</th><th>${escapeHtml(t("distance"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -417,17 +429,19 @@ async function loadMyToday(){
   $("todayMine").innerHTML=punchTable(punches,false);
   return punches;
 }
-async function recordPunch(type, method, gps=null, qrText=""){
+async function recordPunch(type, method, gps=null, qrText="", reason="", note=""){
   const today=await loadMyToday();
   const last=today[today.length-1];
   if(type==="in" && last?.type==="in"){ showMsg(t("alreadyIn"),"err"); return; }
   if(type==="out" && (!last || last.type!=="in")){ showMsg(t("notIn"),"err"); return; }
   let distanceM=null;
-  if(method!=="simulated"){
-    if(!office){ showMsg(t("officeNotSet"),"err"); return; }
-    if(!gps) gps=await getGps();
-    distanceM=haversineM(gps.lat,gps.lng,Number(office.lat),Number(office.lng));
-    const radius=Number(office.radiusM||200);
+  if(!office){ showMsg(t("officeNotSet"),"err"); return; }
+  if(!gps) gps=await getGps();
+  distanceM=haversineM(gps.lat,gps.lng,Number(office.lat),Number(office.lng));
+  const radius=Number(office.radiusM||200);
+  if(method==="gps-offsite"){
+    $("gpsStatus").textContent=t("gpsOffsite")(distanceM);
+  }else{
     $("gpsStatus").textContent=t("gpsOk")(distanceM,radius);
     if(distanceM>radius){ showMsg(t("gpsOutside")(distanceM,radius),"err"); return; }
   }
@@ -436,7 +450,8 @@ async function recordPunch(type, method, gps=null, qrText=""){
     uid:me.uid, employeeName:me.name||me.username||"", type, method,
     dateKey:todayKeyTokyo(now), clientIso:now.toISOString(), timestamp:serverTimestamp(),
     lat:gps?.lat??null, lng:gps?.lng??null, accuracyM:gps?.accuracy??null,
-    distanceM:distanceM==null?null:Math.round(distanceM), qrText:String(qrText||"").slice(0,300)
+    distanceM:distanceM==null?null:Math.round(distanceM), qrText:String(qrText||"").slice(0,300),
+    reason:String(reason||""), note:String(note||"").trim().slice(0,120)
   });
   showMsg(t("punchOk")(type,timeTokyo(now)),"ok");
   await loadMyToday();
@@ -514,10 +529,11 @@ function exportExcel(){
   if(!adminMonthData.punches.length && !adminMonthData.summary.length){ showMsg(t("needAdminMonthFirst"),"err"); return; }
   if(typeof XLSX==="undefined"){ showMsg("SheetJS chưa tải được. Kiểm tra mạng rồi thử lại.","err"); return; }
   const month=adminMonthData.month||$("adminMonth").value||monthKeyTokyo();
-  const detail=[[t("excelDate"),t("excelName"),t("excelType"),t("excelTime"),t("excelMethod"),t("excelDistance"),"Latitude","Longitude"]];
+  const detail=[[t("excelDate"),t("excelName"),t("excelType"),t("excelTime"),t("excelMethod"),t("excelReason"),t("excelDistance"),t("excelMap"),"Latitude","Longitude"]];
   for(const p of adminMonthData.punches){
     const d=punchDate(p);
-    detail.push([p.dateKey||todayKeyTokyo(d),p.employeeName||"",p.type==="in"?t("clockIn"):t("clockOut"),timeTokyo(d),p.method||"",p.distanceM??"",p.lat??"",p.lng??""]);
+    const mapUrl=(p.lat!=null&&p.lng!=null)?`https://www.google.com/maps?q=${p.lat},${p.lng}`:"";
+    detail.push([p.dateKey||todayKeyTokyo(d),p.employeeName||"",p.type==="in"?t("clockIn"):t("clockOut"),timeTokyo(d),methodLabel(p),p.note||"",p.distanceM??"",mapUrl,p.lat??"",p.lng??""]);
   }
   const summary=[[t("excelName"),t("excelDays"),t("excelTotal")]];
   for(const s of adminMonthData.summary){
@@ -636,8 +652,16 @@ $("tabBtnAccount").onclick=()=>switchTab("Account");
 $("btnIn").onclick=guard(()=>startQrPunch("in"));
 $("btnOut").onclick=guard(()=>startQrPunch("out"));
 $("btnStopQr").onclick=guard(stopQr);
-$("btnSimIn").onclick=guard(()=>recordPunch("in","simulated",null,"SIMULATED-TEST"));
-$("btnSimOut").onclick=guard(()=>recordPunch("out","simulated",null,"SIMULATED-TEST"));
+async function offsitePunch(type){
+  if(!confirm(t("confirmOffsite")(type))) return;
+  $("gpsStatus").textContent=t("gpsChecking");
+  let gps;
+  try{ gps=await getGps(); }
+  catch(e){ showMsg(t("gpsDenied"),"err"); return; }
+  await recordPunch(type,"gps-offsite",gps,"",type==="in"?"direct-site":"direct-home",$("offsiteNote").value);
+}
+$("btnOffsiteIn").onclick=guard(()=>offsitePunch("in"));
+$("btnOffsiteOut").onclick=guard(()=>offsitePunch("out"));
 $("btnGpsOnly").onclick=guard(async()=>{
   if(!office){ showMsg(t("officeNotSet"),"err"); return; }
   $("gpsStatus").textContent=t("gpsChecking");
