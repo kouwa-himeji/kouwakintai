@@ -6,6 +6,11 @@
 <title>株式会社 紘和 KOWA — Chấm công / 勤怠</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="KOWA Chấm công">
+<meta name="theme-color" content="#12355b">
 <style>
   :root{--navy:#12355b;--gold:#f2b705;--bg:#f4f6f8;--card:#fff;--text:#17202a;--muted:#667085;--green:#12805c;--red:#c0392b;--border:#d9dee6}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:17px}
@@ -230,7 +235,15 @@ let employees = [];         // admin only
 let office = null;          // {lat,lng,radiusM}
 let adminMonthData = { punches: [], summary: [] };
 let qrScanner = null;
-let cacheToday = [], cacheAdminToday = [], cacheMinePunches = null, appLocked = false;
+let cacheToday = [], cacheAdminToday = [], cacheMinePunches = null, appLocked = false, passwordLogin = false;
+// Personal-phone login: stay signed in, re-login only after 30 days unused.
+// The 30-day window slides forward on every use, so daily users never expire.
+const LOGIN_KEEP_MS = 30*24*60*60*1000;
+function markUsed(){ localStorage.setItem("kouwaLastUsedAt", String(Date.now())); }
+function loginExpired(){
+  const last = Number(localStorage.getItem("kouwaLastUsedAt") || 0);
+  return !!last && (Date.now() - last) > LOGIN_KEEP_MS;
+}
 let pendingPunchType = null;
 
 const I18N = {
@@ -261,7 +274,7 @@ const I18N = {
     faceDetail:"Bật xong, mỗi lần mở web trên máy này sẽ khóa màn hình và mở bằng Face ID/vân tay, miễn là bạn chưa bấm Đăng xuất. Bấm Khóa màn hình khi muốn khóa ngay. Đây không phải Passkey ở máy chủ; Firebase vẫn kiểm tra tài khoản và phân quyền.",
     faceRegister:"Bật khóa Face ID/vân tay trên máy này", faceDisable:"Tắt khóa trên máy này",
     needConfig:"Chưa dán Firebase config thật vào index.html. Xem README bước tạo Firebase.",
-    loginOk:"Đăng nhập thành công.", loginFail:"Đăng nhập thất bại. Kiểm tra tên đăng nhập/mật khẩu.",
+    loginOk:"Đăng nhập thành công.", loginExpired:"Đã hơn 1 tháng không sử dụng nên cần đăng nhập lại.", loginFail:"Đăng nhập thất bại. Kiểm tra tên đăng nhập/mật khẩu.",
     noProfile:"Tài khoản này chưa có hồ sơ employees trong Firestore. Admin cần tạo hồ sơ đúng UID, xem README.",
     officeNotSet:"Chưa cài vị trí văn phòng. Admin vào tab Admin để cài trước khi chấm thật.",
     officeInfo:(r)=>`Văn phòng: bán kính cho phép ${r}m.`, gpsChecking:"Đang lấy GPS…",
@@ -304,7 +317,7 @@ const I18N = {
     faceDetail:"有効化すると、この端末でWebを開くたびに画面がロックされ、Face ID/指紋で開けます。ただしログアウトした後はパスワードが必要です。すぐにロックしたい場合は画面ロックを押してください。サーバー側Passkey認証ではありません。",
     faceRegister:"この端末で生体ロックを有効化", faceDisable:"この端末の生体ロックを無効化",
     needConfig:"index.htmlにFirebase設定がまだ入っていません。READMEのFirebase作成手順を見てください。",
-    loginOk:"ログインしました。", loginFail:"ログインできません。ユーザー名とパスワードを確認してください。",
+    loginOk:"ログインしました。", loginExpired:"1か月以上使われていないため、再ログインが必要です。", loginFail:"ログインできません。ユーザー名とパスワードを確認してください。",
     noProfile:"Firestoreにこのアカウントのemployees情報がありません。READMEの手順で正しいUIDに作成してください。",
     officeNotSet:"事務所位置が未設定です。管理者が管理者タブで先に設定してください。",
     officeInfo:(r)=>`事務所: 許可半径 ${r}m。`, gpsChecking:"GPS取得中…",
@@ -607,7 +620,7 @@ async function localUnlock(){
   }});
   const savedUser=localStorage.getItem("kouwaLocalUsername")||"";
   if(savedUser) $("loginUsername").value=savedUser;
-  if(auth.currentUser && me){ appLocked=false; sessionStorage.setItem("kouwaUnlocked","1"); showApp(); showMsg(t("loginOk"),"ok"); }
+  if(auth.currentUser && me){ appLocked=false; localStorage.removeItem("kouwaManuallyLocked"); sessionStorage.setItem("kouwaUnlocked","1"); showApp(); showMsg(t("loginOk"),"ok"); }
   else { $("loginPassword").focus(); showMsg(t("faceNeedPassword"),"info"); }
 }
 function switchTab(name){
@@ -617,6 +630,7 @@ function switchTab(name){
   }
 }
 function showApp(){
+  markUsed();
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
   $("meName").textContent=me.name||me.username||""; $("meRole").textContent=roleLabel(me.role);
   const metaParts=[];
@@ -638,13 +652,19 @@ $("btnLangVi").onclick=()=>{lang="vi";applyLang();};
 $("btnLangJa").onclick=()=>{lang="ja";applyLang();};
 $("btnLogin").onclick=guard(async()=>{
   if(firebaseConfig.apiKey.startsWith("TODO")){ showMsg(t("needConfig"),"err"); return; }
-  await signInWithEmailAndPassword(auth,usernameToEmail($("loginUsername").value),$("loginPassword").value);
-  appLocked=false; sessionStorage.setItem("kouwaUnlocked","1");
+  // Mark unlocked BEFORE sign-in: onAuthStateChanged fires during sign-in and
+  // must not mistake a fresh password login for a Face ID screen-lock.
+  passwordLogin=true; appLocked=false; localStorage.removeItem("kouwaManuallyLocked"); sessionStorage.setItem("kouwaUnlocked","1");
+  try{
+    await signInWithEmailAndPassword(auth,usernameToEmail($("loginUsername").value),$("loginPassword").value);
+  }catch(e){ passwordLogin=false; sessionStorage.removeItem("kouwaUnlocked"); throw e; }
   showMsg(t("loginOk"),"ok");
+  if(me) showApp();
+  passwordLogin=false;
 });
 $("btnLocalUnlock").onclick=guard(async()=>{ try{ await localUnlock(); }catch(e){ showMsg(t("localUnlockFail")+" ("+(e?.name||"")+" "+String(e?.message||e)+")","err"); } });
-$("btnLock").onclick=guard(async()=>{ await stopQr(); appLocked=true; sessionStorage.removeItem("kouwaUnlocked"); showLogin(); showMsg(t("lockedHint"),"info"); });
-$("btnLogout").onclick=guard(async()=>{ await stopQr(); appLocked=false; await signOut(auth); });
+$("btnLock").onclick=guard(async()=>{ await stopQr(); appLocked=true; localStorage.setItem("kouwaManuallyLocked","1"); sessionStorage.removeItem("kouwaUnlocked"); showLogin(); showMsg(t("lockedHint"),"info"); });
+$("btnLogout").onclick=guard(async()=>{ await stopQr(); appLocked=false; localStorage.removeItem("kouwaLastUsedAt"); localStorage.removeItem("kouwaManuallyLocked"); sessionStorage.removeItem("kouwaUnlocked"); await signOut(auth); });
 $("tabBtnPunch").onclick=()=>switchTab("Punch");
 $("tabBtnMine").onclick=guard(async()=>{ switchTab("Mine"); await loadMineMonth(); });
 $("tabBtnAdmin").onclick=guard(async()=>{ switchTab("Admin"); await loadEmployees(); await loadAdminToday(); });
@@ -734,11 +754,22 @@ onAuthStateChanged(auth, async(user)=>{
     if(!snap.exists()){ showMsg(t("noProfile"),"err"); await signOut(auth); return; }
     me={uid:user.uid,...snap.data()};
     await loadOffice();
-    if(localStorage.getItem("kouwaLocalCredentialId") && !appLocked && sessionStorage.getItem("kouwaUnlocked")!=="1"){
-      appLocked=true; showLogin(); showMsg(t("lockedHint"),"info");
-    } else {
-      showApp();
+    // No daily login on a personal phone: a saved Firebase session goes
+    // straight in. Only a manual screen-lock, or 30+ days unused, asks again.
+    if(!passwordLogin && loginExpired()){
+      me=null;
+      localStorage.removeItem("kouwaLastUsedAt");
+      localStorage.removeItem("kouwaManuallyLocked");
+      sessionStorage.removeItem("kouwaUnlocked");
+      await signOut(auth);
+      showLogin(); showMsg(t("loginExpired"),"info");
+      return;
     }
+    if(!passwordLogin && localStorage.getItem("kouwaManuallyLocked")==="1"){
+      appLocked=true; showLogin(); showMsg(t("lockedHint"),"info");
+      return;
+    }
+    showApp();
     switchTab("Punch");
     await loadMyToday();
     if(me.role==="admin"){ await loadEmployees(); await loadAdminToday(); }
